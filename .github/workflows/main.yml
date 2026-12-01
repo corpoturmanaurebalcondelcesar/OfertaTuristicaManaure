@@ -1,0 +1,62 @@
+name: Deploy a GitHub Pages
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }
+
+      - name: Ubicar package.json
+        id: root
+        run: |
+          DIR=$(dirname "$(find . -name package.json -not -path '*/node_modules/*' | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)")
+          if [ -z "$DIR" ] || [ ! -f "$DIR/package.json" ]; then echo "::error::No se encontró package.json en el repositorio"; exit 1; fi
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "Proyecto en: $DIR"
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+
+      - name: Instalar dependencias
+        working-directory: ${{ steps.root.outputs.dir }}
+        run: npm ci --no-audit --no-fund || (echo "::warning::npm ci falló; reinstalando sin lockfile" && rm -rf node_modules package-lock.json && npm install --no-audit --no-fund)
+
+      - name: Configurar Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build
+        working-directory: ${{ steps.root.outputs.dir }}
+        env:
+          VITE_BASE: ${{ steps.pages.outputs.base_path }}/
+        run: |
+          echo "Base: ${VITE_BASE}"
+          npm run build
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+          test -d dist/Fotos || echo "::warning::dist/Fotos no existe: sube la carpeta public/Fotos al repositorio"
+
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: '${{ steps.root.outputs.dir }}/dist' }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

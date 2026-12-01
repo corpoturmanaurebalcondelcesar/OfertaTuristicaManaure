@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 
 const fmt = new Intl.NumberFormat('es-CO');
-/** Banda de indicadores DTI calculados en vivo desde la hoja (2×2 en móvil, 4 en escritorio). */
+/** Banda de indicadores DTI calculados desde la hoja (2×2 en móvil, 4 en escritorio). */
 export default function IndicadoresDTI({ stats }) {
   const M = [
     [fmt.format(stats.oferentes), 'Oferentes activos'],

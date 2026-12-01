@@ -12,4 +12,18 @@
 4. **Actions**: el workflow "Deploy a GitHub Pages" debe quedar en verde. Si no corre solo: Actions → workflow → *Run workflow*.
 5. URL: `https://<usuario>.github.io/<repo>/`.
 
+## Carpeta de fotos
+
+Ubicación correcta: **`public/Fotos/`** (con F mayúscula), con sus subcarpetas tal cual:
+
+```
+public/Fotos/
+├─ Aves/  Casa la virgen/  Los Nogales/  Parapente/  PuntosNFC/
+├─ Periplo/          (NocheEstrellada1-3.jpeg, Periplo1-11)
+├─ QueHacerManaure/  (Plaza, PlazaManaure, LaDanta, ...)
+└─ Los pinos.jpg  Plaza4.jpg  SIT2.png  images.jpg
+```
+
+Si la carpeta quedó en la raíz del repo (`Fotos/`), el build también la detecta y la copia a `dist/Fotos`. En el log de Actions aparece `[fotos] usando ...`; si dice `SIN carpeta de fotos`, no se subió.
+
 La hoja de Google debe estar compartida como *Cualquier persona con el enlace: Lector*; si no, la web usa el respaldo local.

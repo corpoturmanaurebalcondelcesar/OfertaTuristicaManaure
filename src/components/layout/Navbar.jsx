@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CloudOff, Database, Menu, Radio, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import useDTIData from '../../hooks/useDTIData';
 
 export const NAV = [
@@ -11,15 +11,10 @@ export const NAV = [
   ['deportes', 'ServiciosDeportivos', 'Aventura'],
   ['magia', 'LugaresRealismoMagico', 'Realismo mágico'],
 ];
-const STATUS = {
-  hoja: { Icon: Radio, text: 'En vivo', hint: 'Datos en vivo desde Google Sheets' },
-  cache: { Icon: Database, text: 'Caché', hint: 'Datos en caché; actualizando desde Google Sheets' },
-  respaldo: { Icon: CloudOff, text: 'Sin conexión', hint: 'Sin conexión con la hoja: se muestran datos locales' },
-};
 export const navLinks = (bySection) => NAV.filter(([, sec]) => !sec || bySection[sec]?.length);
 
 export default function Navbar() {
-  const { bySection, origin, loading, stats } = useDTIData();
+  const { bySection, stats } = useDTIData();
   const [active, setActive] = useState('inicio'), [scrolled, setScrolled] = useState(false), [open, setOpen] = useState(false);
   const links = navLinks(bySection);
   useEffect(() => { const f = () => setScrolled(window.scrollY > 24); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f); }, []);
@@ -31,12 +26,6 @@ export default function Navbar() {
     return () => io.disconnect();
   }, [links.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!open) return; const k = (e) => e.key === 'Escape' && setOpen(false); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [open]);
-  const st = STATUS[origin] ?? STATUS.respaldo;
-  const Badge = ({ className = '' }) => (
-    <span title={st.hint} role="status" aria-label={st.hint} className={`glass-chip hud-label inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 !text-[0.62rem] t-muted ${className}`}>
-      <st.Icon size={12} className={loading && origin !== 'hoja' ? 'animate-pulse t-accent' : 't-accent'} aria-hidden="true" />{st.text}
-    </span>
-  );
   return (
     <header className="fixed inset-x-0 top-0 z-40 px-3 sm:px-6" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
       <nav aria-label="Principal" className={`${scrolled || open ? 'glass-strong' : 'glass'} mx-auto flex max-w-7xl items-center gap-3 rounded-full py-1.5 pl-5 pr-1.5 transition-all duration-500`}>
@@ -54,8 +43,7 @@ export default function Navbar() {
             </li>
           ))}
         </ul>
-        <Badge className="ml-auto hidden md:inline-flex lg:ml-0" />
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="menu-movil" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} className="ring-focus tap ml-auto grid place-items-center rounded-full t-main md:ml-0 lg:hidden" style={{ background: 'rgb(245 242 233 / .1)' }}>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="menu-movil" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} className="ring-focus tap ml-auto grid place-items-center rounded-full t-main lg:hidden" style={{ background: 'rgb(245 242 233 / .1)' }}>
           {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
         </button>
       </nav>
@@ -68,10 +56,7 @@ export default function Navbar() {
                 <li key={id}><a href={`#${id}`} onClick={() => setOpen(false)} aria-current={active === id ? 'true' : undefined} className={`ring-focus flex min-h-[48px] items-center rounded-2xl px-4 text-base font-medium ${active === id ? 't-main' : 't-muted'}`} style={active === id ? { background: 'rgb(var(--amb-accent-rgb) / .16)' } : undefined}>{label}</a></li>
               ))}
             </ul>
-            <div className="flex items-center justify-between gap-2 border-t border-white/10 px-3 pb-1 pt-3">
-              <Badge />
-              <span className="text-sm t-muted">{stats.oferentes} oferentes · {stats.experiencias} experiencias</span>
-            </div>
+            <p className="border-t border-white/10 px-4 pb-1 pt-3 text-sm t-muted">{stats.oferentes} oferentes · {stats.experiencias} experiencias</p>
           </motion.div>
         )}
       </AnimatePresence>

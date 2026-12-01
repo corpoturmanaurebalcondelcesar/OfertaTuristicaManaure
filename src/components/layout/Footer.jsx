@@ -3,10 +3,8 @@ import useDTIData from '../../hooks/useDTIData';
 import { navLinks } from './Navbar';
 import { WA } from '../ui/Contacto';
 
-const ORIGIN = { hoja: 'Datos en vivo de la hoja SI OfertaTuristica', cache: 'Datos en caché del navegador', respaldo: 'Datos locales de respaldo' };
 export default function Footer() {
-  const { bySection, origin, updatedAt } = useDTIData();
-  const hora = updatedAt ? new Date(updatedAt).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '';
+  const { bySection } = useDTIData();
   return (
     <footer className="mx-auto max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
       <div className="glass rounded-[2rem] p-6 sm:p-10">
@@ -27,7 +25,6 @@ export default function Footer() {
         </div>
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-xs t-muted border-amb">
           <p>© {new Date().getFullYear()} Corpotur Manaure, Balcón del Cesar.</p>
-          <p className="font-mono">{ORIGIN[origin]}{hora && origin === 'hoja' ? ` · ${hora}` : ''}</p>
         </div>
       </div>
     </footer>

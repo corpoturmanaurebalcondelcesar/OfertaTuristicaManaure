@@ -18,7 +18,8 @@
   --dti-forest: #143222; --dti-mist: #f5f2e9; --dti-amber: #d9a043; --dti-wa: #1f9d55;
   color-scheme: dark;
 }
-html { scroll-behavior: smooth; background: rgb(var(--amb-bg-rgb)); }
+html { scroll-behavior: smooth; background: rgb(var(--amb-bg-rgb)); overflow-x: clip; }
+body { overflow-x: clip; }
 body { margin: 0; font-family: var(--font-sans); color: rgb(var(--amb-text-rgb)); background: rgb(var(--amb-bg-rgb)); min-height: 100svh; -webkit-font-smoothing: antialiased; }
 ::selection { background: rgb(var(--amb-accent-rgb)); color: rgb(var(--amb-on-accent-rgb)); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

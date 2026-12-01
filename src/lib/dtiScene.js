@@ -190,11 +190,12 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
     scene.add(s); mists.push(s);
   }
 
-  // Aves (alas que aletean)
-  const birdMat = new THREE.MeshBasicMaterial({ color: 0x1a2a22, side: THREE.DoubleSide, fog: true });
+  // Aves (alas que aletean): 30 % de la bandada original, con colores de aves del Perijá (tangara, quetzal, colibrí).
+  const BIRD_COLORS = [0x2f7fd1, 0xe0b23a, 0x29a36a];
   const wingGeo = new THREE.BufferGeometry(); wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.06, 0, 0, 0.08, 0.32, 0, 0], 3));
-  const birds = Array.from({ length: isMobile ? 5 : 8 }, (_, i) => {
-    const b = new THREE.Group(), l = new THREE.Mesh(wingGeo, birdMat), r = new THREE.Mesh(wingGeo, birdMat); r.scale.x = -1; b.add(l, r); scene.add(b);
+  const birds = Array.from({ length: isMobile ? 2 : 3 }, (_, i) => {
+    const birdMat = new THREE.MeshBasicMaterial({ color: BIRD_COLORS[i % BIRD_COLORS.length], side: THREE.DoubleSide, fog: false });
+    const b = new THREE.Group(), l = new THREE.Mesh(wingGeo, birdMat), r = new THREE.Mesh(wingGeo, birdMat); r.scale.x = -1; b.add(l, r); b.scale.setScalar(1.35); scene.add(b);
     b.userData = { l, r, cx: -6 + hash2(i, 9) * 12, cz: -4 + hash2(i, 8) * 5, rad: 1.6 + hash2(i, 7) * 2.4, y: 3.6 + hash2(i, 6) * 1.8, sp: 0.25 + hash2(i, 5) * 0.25, ph: hash2(i, 4) * 6.28 };
     return b;
   });

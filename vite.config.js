@@ -23,11 +23,20 @@ const scan = (dir, rel = '') =>
     return t ? [{ p: r.normalize('NFC'), t }] : [];
   });
 
+/* Ubicación canónica: public/Fotos/. Si la carpeta quedó en la raíz (Fotos/ o fotos/), también se acepta:
+   se sirve en dev y se copia a dist/Fotos en el build, así la URL siempre es <base>/Fotos/... */
+const CANDIDATES = ['public/Fotos', 'public/fotos', 'Fotos', 'fotos'];
 function fotos() {
-  let dir;
+  let dir, outDir, inPublic = false;
   return {
     name: 'corptur-fotos',
-    configResolved(c) { dir = path.resolve(c.root, c.publicDir || 'public', 'Fotos'); },
+    configResolved(c) {
+      outDir = path.resolve(c.root, c.build.outDir);
+      const found = CANDIDATES.map((d) => path.resolve(c.root, d)).find((d) => fs.existsSync(d) && fs.statSync(d).isDirectory());
+      dir = found ?? path.resolve(c.root, 'public/Fotos');
+      inPublic = dir === path.resolve(c.root, c.publicDir || 'public', 'Fotos');
+      c.logger.info(`[fotos] ${found ? `usando ${path.relative(c.root, dir)}` : 'SIN carpeta de fotos: crea public/Fotos/'}`);
+    },
     resolveId: (id) => (id === VIRTUAL ? RESOLVED : null),
     load(id) {
       if (id !== RESOLVED) return null;
@@ -35,13 +44,25 @@ function fotos() {
       if (!list.length) this.warn(`Sin archivos en ${dir}: coloca las fotos en public/Fotos/.`);
       return `export default ${JSON.stringify(list)};`;
     },
+    writeBundle() {
+      if (inPublic || !fs.existsSync(dir)) return; // public/ ya lo copia Vite
+      fs.cpSync(dir, path.join(outDir, 'Fotos'), { recursive: true });
+    },
     configureServer(server) {
+      if (!inPublic) server.middlewares.use((req, res, next) => {
+        const m = decodeURIComponent((req.url || '').split('?')[0]).match(/\/Fotos\/(.+)$/);
+        if (!m) return next();
+        const f = path.join(dir, m[1]);
+        if (!f.startsWith(dir) || !fs.existsSync(f)) return next();
+        fs.createReadStream(f).pipe(res);
+      });
       const refresh = (f) => {
         if (!path.resolve(f).startsWith(dir)) return;
         const m = server.moduleGraph.getModuleById(RESOLVED);
         if (m) server.moduleGraph.invalidateModule(m);
         server.ws.send({ type: 'full-reload' });
       };
+      server.watcher.add(dir);
       server.watcher.on('add', refresh).on('unlink', refresh);
     },
   };

@@ -58,7 +58,7 @@ export function compute(remote, meta = {}) {
   items.forEach((it) => (bySection[it.section] ??= []).push(it));
   const hero = bySection.HeroManaure.filter((h) => h.cover);
   const operators = items.filter((it) => it.kind === 'oferente').map((o) => ({ ...o, productos: o.productos ?? [], cats: o.cats ?? [], links: o.links ?? { whatsapp: '', instagram: '', bookingOrWeb: '', otros: [] } }));
-  return { origin: 'respaldo', loading: false, error: '', updatedAt: 0, ...meta, items, bySection, hero: hero.length ? hero : HERO_LOCAL, operators, ops: remote, dup: remote.dup ?? 0 };
+  return { origin: 'respaldo', loading: false, error: '', updatedAt: 0, ...meta, items, bySection, hero: [...HERO_LOCAL, ...hero], operators, ops: remote, dup: remote.dup ?? 0 };
 }
 
 const cached = typeof window !== 'undefined' ? readCache() : null;

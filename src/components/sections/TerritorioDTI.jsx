@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Compass, Home, Layers, List, Map as MapIcon, Maximize2, Minimize2, Minus, Plus, Radio, Database, CloudOff, Telescope, Hand } from 'lucide-react';
+import { Compass, Home, Layers, List, Map as MapIcon, Maximize2, Minimize2, Minus, Plus, Telescope, Hand } from 'lucide-react';
 import useDTIData from '../../hooks/useDTIData';
 import { createDtiScene } from '../../lib/dtiScene';
 import { CATS, VOCATION, ZONES, ZONE_FILTERS } from '../../lib/zonas';
@@ -16,7 +16,6 @@ function useMedia(q) {
   useEffect(() => { const l = window.matchMedia(q), f = () => setM(l.matches); f(); l.addEventListener?.('change', f); return () => l.removeEventListener?.('change', f); }, [q]);
   return m;
 }
-const ORIGIN = { hoja: [Radio, 'En vivo'], cache: [Database, 'Caché'], respaldo: [CloudOff, 'Sin conexión'] };
 const desde = (op) => { const p = op.productos.map((x) => x.precio).filter(Boolean); return p.length ? `Desde ${new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Math.min(...p))}` : ''; };
 
 function CategoryBar({ cat, setCat, className = '' }) {
@@ -52,7 +51,7 @@ function OperatorCard({ op, onSelect }) {
 
 export default function TerritorioDTI({ onOpen }) {
   const reduce = useReducedMotion();
-  const { operators, stats, origin, loading } = useDTIData();
+  const { operators, stats } = useDTIData();
   const isMobile = useMedia('(max-width: 767px)'), coarse = useMedia('(pointer: coarse)');
   const canvas = useRef(null), api = useRef(null), compass = useRef(null), stage = useRef(null), section = useRef(null);
   const [view, setView] = useState('mapa'), [zone, setZone] = useState('all'), [cat, setCat] = useState('all');
@@ -109,7 +108,6 @@ export default function TerritorioDTI({ onOpen }) {
   const close = useCallback(() => { setSel(null); if (view === 'mapa') { const ids = visibleOps.map((o) => o.id); (cat !== 'all' || zone !== 'all') ? api.current?.frameNodes(ids) : api.current?.home(); } }, [view, visibleOps, cat, zone]);
   const selectFromList = (id) => setSel(id);
   const tipOp = tip && operators.find((o) => o.id === tip.id);
-  const [OIcon, OText] = ORIGIN[origin] ?? ORIGIN.respaldo;
   const ctl = 'glass-chip ring-focus tap grid place-items-center rounded-full t-main transition hover:brightness-125';
   const placement = !isMobile && view === 'mapa' && !explore ? 'absolute' : 'fixed';
 
@@ -124,7 +122,7 @@ export default function TerritorioDTI({ onOpen }) {
 
         <IndicadoresDTI stats={stats} />
 
-        {/* Barra superior: vista, zona, estado en vivo */}
+        {/* Barra superior: vista, zona, totales */}
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <div role="tablist" aria-label="Vista" className="glass-chip flex rounded-full p-1">
             {[['mapa', MapIcon, 'Mapa 3D'], ['lista', List, 'Lista rápida']].map(([v, I, l]) => (
@@ -139,8 +137,7 @@ export default function TerritorioDTI({ onOpen }) {
             </select>
           </label>
           <p role="status" className="ml-auto inline-flex items-center gap-1.5 text-sm t-muted">
-            <OIcon size={15} className={`t-accent ${loading && origin !== 'hoja' ? 'animate-pulse' : ''}`} aria-hidden="true" />
-            <span><strong className="t-main">{OText}</strong> · {stats.oferentes} oferentes · {stats.experiencias} experiencias</span>
+            <span><strong className="t-main">{stats.oferentes}</strong> oferentes · <strong className="t-main">{stats.experiencias}</strong> experiencias</span>
           </p>
         </div>
 
@@ -180,7 +177,7 @@ export default function TerritorioDTI({ onOpen }) {
                 <motion.div exit={{ opacity: 0 }} transition={{ duration: 0.45 }} className="absolute inset-0 z-20 grid place-items-center p-6 text-center" style={{ background: 'linear-gradient(to top, rgb(var(--amb-bg-rgb) / .82), rgb(var(--amb-bg-rgb) / .2))' }}>
                   <div className="max-w-sm space-y-4">
                     <p className="font-display text-3xl font-bold leading-tight t-main sm:text-4xl">Del páramo de Sabana Rubia al casco urbano</p>
-                    <p className="text-[15px] t-muted">{stats.oferentes} oferentes en tres pisos ecológicos, sincronizados con la hoja de CORPTUR.</p>
+                    <p className="text-[15px] t-muted">{stats.oferentes} oferentes en tres pisos ecológicos de la Serranía del Perijá.</p>
                     <button type="button" onClick={start} className="bg-accent ring-focus tap inline-flex items-center gap-2 rounded-full px-6 font-semibold transition hover:brightness-110"><Telescope size={19} aria-hidden="true" />Explorar el territorio</button>
                   </div>
                 </motion.div>

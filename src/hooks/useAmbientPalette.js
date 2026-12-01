@@ -1,11 +1,11 @@
 // Ambientación cromática: el fondo global (variables CSS --amb-*, --ambient-primary/secondary/glow) transiciona suavemente
 // hacia la paleta de la foto "activa". Prioridad: hero (1) < sección visible (2) < hover/foco de tarjeta (3) < modal (5).
-import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { animate, useReducedMotion } from 'framer-motion';
 import { DEFAULT_PALETTE, applyPaletteVars, getPalette, mixPalettes } from '../lib/palette';
 
 export const PRIORITY = { hero: 1, section: 2, hover: 3, modal: 5 };
-const Ctx = createContext({ claim() {}, release() {} });
+const Ctx = createContext({ claim() {}, release() {}, bg: null });
 
 export function AmbientProvider({ children }) {
   const reduce = useReducedMotion();
@@ -14,6 +14,7 @@ export function AmbientProvider({ children }) {
   const current = useRef(DEFAULT_PALETTE);
   const anim = useRef(null);
   const topKey = useRef('default');
+  const [bg, setBg] = useState(null); // foto activa (solo imágenes) para la capa difusa del fondo global
 
   useEffect(() => { applyPaletteVars(DEFAULT_PALETTE); return () => anim.current?.stop(); }, []);
 
@@ -34,6 +35,7 @@ export function AmbientProvider({ children }) {
     const k = top?.url ?? 'default';
     if (k === topKey.current) return;
     topKey.current = k;
+    setBg(top?.type === 'image' ? top.url : null);
     const p = top ? await getPalette(top) : DEFAULT_PALETTE;
     if (topKey.current === k) go(p);
   }, [go]);
@@ -43,7 +45,7 @@ export function AmbientProvider({ children }) {
     resolve();
   }, [resolve]);
   const release = useCallback((id) => { claims.current.delete(id); resolve(); }, [resolve]);
-  const value = useMemo(() => ({ claim, release }), [claim, release]);
+  const value = useMemo(() => ({ claim, release, bg }), [claim, release, bg]);
   return createElement(Ctx.Provider, { value }, children);
 }
 export const useAmbientPalette = () => useContext(Ctx);

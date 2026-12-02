@@ -115,12 +115,15 @@ export function buildCatalog(opRows = [], prodRows = [], priceRows = []) {
     p.media = unique([...p.media, ...x.media]);
   });
   const ops = merged.list;
+  // Ids/nombres de oferentes ocultos (Inactivo, Oculto…): sus productos tampoco se publican
+  const hiddenKeys = new Set(opRows.filter((r) => !operatorItem(r)).flatMap((r) => [slug(colv(r, F.ops.id)), slug(colv(r, F.ops.name))]).filter(Boolean));
   const byKey = new Map();
   ops.forEach((o) => { if (o.opId) byKey.set(o.opId, o); byKey.set(slug(o.title), o); });
   const prods = mergeBy(prodRows.map(offerFrom).filter(Boolean), (p) => `${nk(p.offer.title)}|${nk(p.id || p.operatorName)}`).list;
   const extra = [];
   for (const p of prods) {
     const op = byKey.get(p.id) ?? byKey.get(slug(p.operatorName));
+    if (!op && (hiddenKeys.has(p.id) || hiddenKeys.has(slug(p.operatorName)))) continue;
     if (op) {
       op.offers.push(p.offer); op.media = unique([...op.media, ...p.photos]);
       if (!op.contact.web && p.web) op.contact.web = p.web;

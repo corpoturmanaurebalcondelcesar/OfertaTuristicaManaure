@@ -2,7 +2,7 @@
 // con caché en localStorage (carga instantánea) y respaldo local (src/data) si la red o la hoja fallan.
 import { useMemo, useSyncExternalStore } from 'react';
 import { parseCSV, toObjects } from './parse';
-import { buildCatalog, finalize, mergeCatalog, normalizeLocal } from './catalog';
+import { producto, buildCatalog, finalize, mergeCatalog, normalizeLocal } from './catalog';
 import { OPERADORES_RESPALDO } from '../data/oferta';
 import { attractions, birds } from '../data/attractions';
 import { accommodations } from '../data/accommodations';
@@ -13,7 +13,7 @@ import { SECTION_ORDER } from '../data/sections';
 
 const E = import.meta.env ?? {};
 export const SHEET_ID = E.VITE_SHEET_ID || '1JwhIIdMvPJdJQhKNM4PeBbRZy-E6y4UVIoXRlwaUdeE';
-const TIMEOUT = 8000, REFRESH = 5 * 60_000, KEY = 'corptur:dti:v3', MAX_AGE = 24 * 3600_000;
+const TIMEOUT = 8000, REFRESH = 60_000 /* tiempo real: relectura cada minuto con la pestaña visible */, KEY = 'corptur:dti:v3', MAX_AGE = 24 * 3600_000;
 
 // Cada pestaña se pide por NOMBRE y, si falla o no trae las columnas esperadas, por gid (gviz devuelve la 1.ª hoja si el nombre no existe).
 const TABS = {
@@ -58,7 +58,12 @@ export function compute(remote, meta = {}) {
   items.forEach((it) => (bySection[it.section] ??= []).push(it));
   const hero = bySection.HeroManaure.filter((h) => h.cover);
   const operators = items.filter((it) => it.kind === 'oferente').map((o) => ({ ...o, productos: o.productos ?? [], cats: o.cats ?? [], links: o.links ?? { whatsapp: '', instagram: '', bookingOrWeb: '', otros: [] } }));
-  return { origin: 'respaldo', loading: false, error: '', updatedAt: 0, ...meta, items, bySection, hero: [...HERO_LOCAL, ...hero], operators, ops: remote, dup: remote.dup ?? 0 };
+  // Lista plana de productos (hoja ProductosOfrecidos): los de cada operador + los que no tienen operador enlazado
+  const productos = [
+    ...operators.flatMap((o) => o.productos.map((p) => ({ ...p, uid: `${o.id}::${p.id}`, operador: o.title, opId: o.id, links: o.links, zona: o.zona, location: o.location, cover: o.cover, vocacion: o.vocacion }))),
+    ...items.filter((it) => it.kind === 'oferta').flatMap((it) => (it.offers ?? []).map((of) => ({ ...producto(of), uid: it.id, operador: it.narrativeTag, opId: null, links: it.links ?? {}, cover: it.cover, item: it }))),
+  ];
+  return { origin: 'respaldo', loading: false, error: '', updatedAt: 0, ...meta, items, bySection, hero: [...HERO_LOCAL, ...hero], operators, productos, ops: remote, dup: remote.dup ?? 0 };
 }
 
 const cached = typeof window !== 'undefined' ? readCache() : null;
@@ -66,14 +71,18 @@ let snap = compute(cached?.remote ?? FALLBACK, { origin: cached ? 'cache' : 'res
 const subs = new Set();
 const set = (patch, remote) => { snap = remote ? compute(remote, { ...snap, ...patch }) : { ...snap, ...patch }; subs.forEach((f) => f()); };
 
-let started = false, last = 0;
-async function load() {
+let started = false, last = 0, inflight = null, lastSig = '';
+function load() { inflight ??= loadOnce().finally(() => { inflight = null; }); return inflight; }
+async function loadOnce() {
   last = Date.now();
   const [o, p, pr] = await Promise.allSettled([fetchTab(TABS.ops), fetchTab(TABS.prods), fetchTab(TABS.precios)]);
   if (o.status === 'rejected') {
     console.warn('[sheets] Oferentes no disponible; se usa caché/respaldo:', o.reason);
     return set({ loading: false, error: String(o.reason?.message ?? o.reason) });
   }
+  const sig = JSON.stringify([o.value, p.value, pr.value]);
+  if (sig === lastSig) return set({ loading: false, error: '', updatedAt: Date.now(), origin: 'hoja' }); // sin cambios: no recalcula
+  lastSig = sig;
   const remote = buildCatalog(o.value, p.status === 'fulfilled' ? p.value : [], pr.status === 'fulfilled' ? pr.value : []);
   if (!remote.length) return set({ loading: false, error: 'La hoja no devolvió oferentes activos' });
   writeCache(remote);
@@ -81,8 +90,10 @@ async function load() {
 }
 function start() {
   if (started || typeof window === 'undefined') return;
-  started = true; load(); setInterval(load, REFRESH);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 30_000) load(); });
+  started = true; load();
+  setInterval(() => { if (document.visibilityState === 'visible' && !inflight) load(); }, REFRESH);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 15_000 && !inflight) load(); });
+  window.addEventListener('online', () => load());
 }
 const subscribe = (f) => { subs.add(f); start(); return () => subs.delete(f); };
 const getSnap = () => snap;

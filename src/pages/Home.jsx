@@ -8,6 +8,8 @@ import OfertaAlojamientos from '../components/sections/OfertaAlojamientos';
 import ServiciosDeportivos from '../components/sections/ServiciosDeportivos';
 import LugaresRealismoMagico from '../components/sections/LugaresRealismoMagico';
 import MediaGalleryModal from '../components/media/MediaGalleryModal';
+import OperadoresTuristicos from '../components/sections/OperadoresTuristicos';
+import ProductosOfrecidos from '../components/sections/ProductosOfrecidos';
 import BuscadorDTI from '../components/ui/BuscadorDTI';
 import { NAV } from '../components/layout/Navbar';
 
@@ -53,6 +55,8 @@ export default function Home() {
         <Suspense fallback={<SkeletonSerrano />}>
           <TerritorioDTI onOpen={setSel} />
         </Suspense>
+        <OperadoresTuristicos />
+        <ProductosOfrecidos />
         <AtractivosTuristicos onOpen={setSel} />
         <Aves onOpen={setSel} />
         <OfertaAlojamientos onOpen={setSel} />

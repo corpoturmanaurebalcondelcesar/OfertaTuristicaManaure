@@ -4,7 +4,7 @@ import { SECTIONS } from '../data/sections';
 import { VOCATION, ZONES } from './zonas';
 
 export const fold = (s = '') => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const STOP = new Set('a al algo algun alguna como con cual cuales de del donde el en es esta este hay la las lo los me mi mas para por puedo que quiero se si sin su sus un una unos uno y ver hacer conocer busco buscar cerca manaure'.split(' '));
+const STOP = new Set('a al algo algun alguna como con cual cuales de del donde el en es esta este hay la las lo los me mi mas para por puedo que quiero se si sin su sus un una unos uno y ver hacer conocer busco buscar cerca manaure turistico turisticos turistica turisticas local locales mostrar muestrame todos todas lista dame tienen tiene ofrecen ofrece recomiendas recomienda hola gracias favor por'.split(' '));
 const tokenize = (s) => fold(s).split(/[^a-z0-9ñ]+/).filter((w) => w.length > 1 && !STOP.has(w));
 
 // Intención del turista → términos del catálogo
@@ -87,14 +87,32 @@ export function search(index, query, { filter, limit = 24 } = {}) {
 }
 
 const inSec = (s) => (it) => it.section === s;
-const has = (rx) => (it) => rx.test(fold(`${it.title} ${it.category} ${it.tipo ?? ''} ${it.narrativeTag ?? ''} ${(it.cats ?? []).join(' ')} ${it.vocacion ?? ''}`));
+const has = (rx) => (it) => it.kind !== 'producto' && rx.test(fold(`${it.title} ${it.category} ${it.tipo ?? ''} ${it.narrativeTag ?? ''} ${(it.cats ?? []).join(' ')} ${it.vocacion ?? ''}`));
 /** Exploración guiada por intención (antes de escribir). */
 export const INTENTS = [
-  { id: 'aves', emoji: '🦜', label: 'Avistamiento de aves', filter: (it) => inSec('Aves')(it) || has(/\baves?\b|aviturismo/)(it) },
-  { id: 'dormir', emoji: '⛺', label: 'Dónde dormir', filter: (it) => inSec('OfertaAlojamientos')(it) || it.vocacion === 'alojamiento_glamping' },
-  { id: 'magia', emoji: '✨', label: 'Realismo mágico', filter: inSec('LugaresRealismoMagico') },
-  { id: 'naturaleza', emoji: '🌿', label: 'Naturaleza y aventura', filter: (it) => has(/eco|naturaleza|sendero|paramo|pozo|rio|aventura|parapente|mirador/)(it) },
-  { id: 'deportes', emoji: '🪂', label: 'Deportes', filter: (it) => inSec('ServiciosDeportivos')(it) || it.vocacion === 'aventura_deportes' },
-  { id: 'whatsapp', emoji: '💬', label: 'Contacto directo', filter: (it) => !!(it.links?.whatsapp || it.contact?.whatsapp) },
+  { id: 'operadores', emoji: '🧭', label: 'Operadores turísticos', ask: '¿Qué operadores turísticos hay?', filter: (it) => it.kind === 'oferente', rx: /\b(operador(es)?|oferentes?|empresas?|prestadores?|agencias?)\b/ },
+  { id: 'productos', emoji: '🛍️', label: 'Productos locales', ask: 'Ver productos locales', filter: (it) => it.kind === 'producto', rx: /\b(productos?|planes?|paquetes?|tours?|servicios?|tarifas?|precios?)\b/ },
+  { id: 'aves', emoji: '🦜', label: 'Avistamiento de aves', ask: 'Avistamiento de aves', rx: /\b(aves?|pajaros?|avistamiento|aviturismo)\b/, filter: (it) => inSec('Aves')(it) || has(/\baves?\b|aviturismo/)(it) },
+  { id: 'dormir', emoji: '⛺', label: 'Dónde dormir', ask: '¿Dónde alojarme?', rx: /\b(dormir|alojar(me|se)?|alojamientos?|hospedaje|hospedarme|quedarme|hotel(es)?|hostal(es)?)\b/, filter: (it) => inSec('OfertaAlojamientos')(it) || it.vocacion === 'alojamiento_glamping' },
+  { id: 'magia', emoji: '✨', label: 'Realismo mágico', ask: 'Lugares de realismo mágico', rx: /\b(realismo|magico|magia)\b/, filter: inSec('LugaresRealismoMagico') },
+  { id: 'naturaleza', emoji: '🌿', label: 'Naturaleza y aventura', ask: 'Planes de naturaleza y aventura', filter: (it) => has(/eco|naturaleza|sendero|paramo|pozo|rio|aventura|parapente|mirador/)(it) },
+  { id: 'deportes', emoji: '🪂', label: 'Deportes', ask: 'Deportes y aventura', rx: /\b(deportes?|deportivos?)\b/, filter: (it) => inSec('ServiciosDeportivos')(it) || it.vocacion === 'aventura_deportes' },
+  { id: 'whatsapp', emoji: '💬', label: 'Contacto directo', ask: '¿Con quién hablo por WhatsApp?', rx: /\b(whatsapp|contacto|contactar|escribir|llamar)\b/, filter: (it) => !!(it.links?.whatsapp || it.contact?.whatsapp) },
 ];
 export const QUICK = ['parapente', 'glamping', 'pozo azul', 'noche estrellada', 'colibrí', 'plaza'];
+
+/** Producto de la hoja → entrada indexable (se busca junto con oferentes y catálogo). */
+export const productoItem = (p) => ({
+  id: `prod:${p.uid}`, kind: 'producto', title: p.nombre, category: p.categoria || 'Producto', narrativeTag: p.operador,
+  shortDescription: p.descripcion, location: p.location, zona: p.zona, cover: p.cover, opId: p.opId, tarifa: p.tarifa, links: p.links, item: p.item,
+  productos: [{ nombre: p.operador, categoria: 'producto servicio plan tour' }],
+});
+
+/** Texto libre → { intent, rest }: separa la intención ("operadores de parapente") del término a buscar. */
+export function detectIntent(q) {
+  const f = fold(q);
+  const hit = INTENTS.find((i) => i.rx?.test(f));
+  if (!hit) return { intent: null, rest: q };
+  const rest = f.replace(hit.rx, ' ').replace(/[¿?¡!.,]/g, ' ');
+  return { intent: hit, rest: tokenize(rest).join(' ') };
+}

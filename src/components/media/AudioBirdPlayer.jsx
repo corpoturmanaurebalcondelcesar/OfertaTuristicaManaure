@@ -15,23 +15,41 @@ export function playExclusive(el) {
 }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) current?.pause(); });
 
-/** Botón compacto de canto para tarjetas. No se renderiza si el ave no tiene audio. */
+/** Reproductor integrado en la tarjeta del ave: play/pausa, ecualizador, progreso con búsqueda y tiempo.
+ *  No se renderiza si el ave no tiene audio (o si el archivo no carga). Comparte el bus global: un canto a la vez. */
 export function AudioChip({ audio, title, className = '' }) {
   const el = useRef(null);
-  const [playing, setPlaying] = useState(false), [error, setError] = useState(false);
+  const [playing, setPlaying] = useState(false), [error, setError] = useState(false), [t, setT] = useState(0), [dur, setDur] = useState(0);
   useEffect(() => () => el.current?.pause(), []);
   if (!audio?.url || error) return null;
-  const toggle = (e) => { e.stopPropagation(); e.preventDefault(); const x = el.current; if (!x) return; if (x.paused) playExclusive(x).catch(() => setError(true)); else x.pause(); };
+  const stop = (e) => e.stopPropagation();
+  const toggle = (e) => { stop(e); e.preventDefault(); const x = el.current; if (!x) return; if (x.paused) playExclusive(x).catch(() => setError(true)); else x.pause(); };
+  const pct = dur ? Math.min(100, (t / dur) * 100) : 0;
   return (
-    <span className={className}>
-      <audio ref={el} src={audio.url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => setError(true)} />
+    <div className={`flex items-center gap-3 ${className}`} onClick={stop}>
+      <audio ref={el} src={audio.url} preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setT(0); }}
+        onTimeUpdate={(e) => setT(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDur(e.currentTarget.duration)} onError={() => setError(true)} />
       <button type="button" onClick={toggle} aria-pressed={playing} aria-label={playing ? `Pausar canto de ${title}` : `Escuchar canto de ${title}`}
-        className={`ring-focus tap inline-flex items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition active:scale-95 ${playing ? 'bg-accent' : 'glass-chip t-main hover:brightness-125'}`}>
-        {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-        <span className="flex h-4 items-end gap-0.5" aria-hidden="true">{BARS.slice(0, 5).map((h, i) => <span key={i} className="eq-bar w-[3px] rounded-full" style={{ height: `${h * 100}%`, background: 'currentColor', opacity: playing ? 1 : 0.5, animationDelay: `${i * 0.1}s`, animationPlayState: playing ? 'running' : 'paused' }} />)}</span>
-        {playing ? 'Sonando' : 'Canto'}
+        className={`ring-focus tap grid shrink-0 place-items-center rounded-full transition active:scale-95 ${playing ? 'bg-accent' : 'glass-chip t-main hover:brightness-125'}`}
+        style={playing ? { boxShadow: '0 0 0 6px rgb(var(--amb-accent-rgb) / .18)' } : undefined}>
+        {playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} className="ml-0.5" aria-hidden="true" />}
       </button>
-    </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="flex items-center gap-2 font-semibold t-main">
+            <span className="flex h-3.5 items-end gap-0.5" aria-hidden="true">{BARS.slice(0, 5).map((h, i) => <span key={i} className="eq-bar w-[3px] rounded-full" style={{ height: `${h * 100}%`, background: 'rgb(var(--amb-accent-rgb))', opacity: playing ? 1 : 0.45, animationDelay: `${i * 0.1}s`, animationPlayState: playing ? 'running' : 'paused' }} />)}</span>
+            {playing ? 'Sonando' : 'Canto'}
+          </span>
+          <span className="font-mono tabular-nums t-muted">{fmt(t)} / {fmt(dur)}</span>
+        </div>
+        <div className="relative mt-1.5 h-4">
+          <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/15" aria-hidden="true" />
+          <span className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full" style={{ width: `${pct}%`, background: 'rgb(var(--amb-accent-rgb))' }} aria-hidden="true" />
+          <input type="range" min={0} max={dur || 0} step={0.1} value={Math.min(t, dur || 0)} aria-label={`Posición del canto de ${title}`} aria-valuetext={`${fmt(t)} de ${fmt(dur)}`}
+            onChange={(e) => { if (el.current) el.current.currentTime = +e.target.value; setT(+e.target.value); }} className="ring-focus absolute inset-0 w-full cursor-pointer opacity-0" />
+        </div>
+      </div>
+    </div>
   );
 }
 

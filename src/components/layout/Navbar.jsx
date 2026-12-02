@@ -6,6 +6,8 @@ import useDTIData from '../../hooks/useDTIData';
 
 export const NAV = [
   ['territorio', null, 'Territorio DTI'],
+  ['operadores', null, 'Operadores'],
+  ['productos', null, 'Productos'],
   ['atractivos', 'AtractivosTuristicos', 'Atractivos'],
   ['aves', 'Aves', 'Aves'],
   ['alojamientos', 'OfertaAlojamientos', 'Alojamientos'],
@@ -37,17 +39,17 @@ export default function Navbar() {
         <ul className="ml-auto hidden min-w-0 items-center gap-1 text-sm lg:flex">
           {links.map(([id, , label]) => (
             <li key={id}>
-              <a href={`#${id}`} aria-current={active === id ? 'true' : undefined} className="ring-focus relative block whitespace-nowrap rounded-full px-3.5 py-2.5 font-medium t-muted transition hover:brightness-150">
+              <a href={`#${id}`} aria-current={active === id ? 'true' : undefined} className="ring-focus relative block whitespace-nowrap rounded-full px-2.5 py-2.5 font-medium t-muted transition hover:brightness-150 2xl:px-3.5">
                 {active === id && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full" style={{ background: 'rgb(var(--amb-accent-rgb) / 0.18)', boxShadow: 'inset 0 0 0 1px rgb(var(--amb-accent-rgb) / 0.4)' }} transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
                 <span className={`relative ${active === id ? 't-main' : ''}`}>{label}</span>
               </a>
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => { setOpen(false); openSearch(); }} aria-label="Buscar experiencias, lugares y oferentes" aria-keyshortcuts="Control+K Meta+K"
+        <button type="button" onClick={() => { setOpen(false); openSearch(); }} aria-label="Buscar experiencias, lugares y oferentes (asistente turístico)" aria-keyshortcuts="Control+K Meta+K"
           className="ring-focus tap ml-auto inline-flex shrink-0 items-center gap-2 rounded-full px-3 text-sm t-muted transition hover:brightness-150 lg:ml-2 lg:pr-2" style={{ background: 'rgb(245 242 233 / .08)', boxShadow: 'inset 0 0 0 1px rgb(245 242 233 / .12)' }}>
-          <Search size={18} className="t-main" aria-hidden="true" /><span className="hidden xl:inline">Buscar</span>
-          <kbd className="hidden rounded-md border border-white/15 px-1.5 font-mono text-[10px] xl:inline">Ctrl K</kbd>
+          <Search size={18} className="t-main" aria-hidden="true" /><span className="hidden 2xl:inline">Asistente</span>
+          <kbd className="hidden rounded-md border border-white/15 px-1.5 font-mono text-[10px] 2xl:inline">Ctrl K</kbd>
         </button>
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="menu-movil" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} className="ring-focus tap grid place-items-center rounded-full t-main lg:hidden" style={{ background: 'rgb(245 242 233 / .1)' }}>
           {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}

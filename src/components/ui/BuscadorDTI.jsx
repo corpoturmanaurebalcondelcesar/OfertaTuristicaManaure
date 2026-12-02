@@ -1,140 +1,183 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, CornerDownLeft, MapPin, Search, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, MapPin, RefreshCw, RotateCcw, Send, Sparkles, X } from 'lucide-react';
 import SmartImg from './SmartImg';
 import useDTIData from '../../hooks/useDTIData';
-import { INTENTS, QUICK, buildIndex, fold, search } from '../../lib/search';
+import { INTENTS, QUICK, buildIndex, detectIntent, productoItem, search } from '../../lib/search';
 import { SECTIONS } from '../../data/sections';
 import { VOCATION } from '../../lib/zonas';
-import { PRIORITY, useAmbientClaim } from '../../hooks/useAmbientPalette';
 
 export const openSearch = (q = '') => window.dispatchEvent(new CustomEvent('dti:search', { detail: q }));
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const CHIPS = ['operadores', 'productos', 'aves', 'dormir', 'naturaleza', 'whatsapp'].map((id) => INTENTS.find((i) => i.id === id));
+const WELCOME = { id: 'w', role: 'bot', text: '¡Hola! Soy tu guía del Destino Turístico Inteligente de Manaure. Pregúntame por operadores, planes, aves, dónde dormir o qué hacer en la Serranía del Perijá.', chips: true };
 
-function Mark({ text, q }) {
-  const terms = fold(q).split(/\s+/).filter((t) => t.length > 1);
-  if (!terms.length) return text;
-  const f = fold(text), marks = new Array(text.length).fill(false);
-  terms.forEach((t) => { let i = f.indexOf(t); while (i >= 0) { for (let k = i; k < i + t.length; k++) marks[k] = true; i = f.indexOf(t, i + 1); } });
-  const out = []; let buf = '', on = marks[0];
-  [...text].forEach((ch, i) => { if (marks[i] !== on) { out.push(on ? <mark key={i} className="rounded bg-transparent t-accent">{buf}</mark> : buf); buf = ''; on = marks[i]; } buf += ch; });
-  out.push(on ? <mark key="e" className="rounded bg-transparent t-accent">{buf}</mark> : buf);
-  return out;
+const KIND = (r) => (r.kind === 'producto' ? 'producto' : r.kind === 'oferente' ? 'operador' : r.section === 'Aves' ? 'ave' : r.section === 'OfertaAlojamientos' ? 'alojamiento' : 'lugar');
+const PLURAL = { producto: 'productos', operador: 'operadores', ave: 'aves', alojamiento: 'alojamientos', lugar: 'lugares' };
+function summary(results, q, intent) {
+  if (intent && !q) return `${intent.emoji} ${results.length === 1 ? 'Encontré 1 resultado' : `Encontré ${results.length} resultados`} en «${intent.label}»:`;
+  const c = {}; results.forEach(({ it }) => { const k = KIND(it); c[k] = (c[k] ?? 0) + 1; });
+  const parts = Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${n === 1 ? k : PLURAL[k]}`);
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}` : parts[0];
+  return `Encontré ${list} para «${q}»${intent ? ` en ${intent.label.toLowerCase()}` : ''}:`;
 }
 
-/** Paleta de búsqueda turística (Ctrl/⌘+K). `onPick(item)` decide a dónde llevar al visitante. */
+function ResultCard({ r, onPick }) {
+  const v = VOCATION[r.vocacion];
+  const label = r.kind === 'producto' ? (r.category || 'Producto') : r.kind === 'oferente' ? (v?.label ?? 'Operador') : (SECTIONS[r.section]?.label ?? r.category);
+  return (
+    <button type="button" onClick={() => onPick(r)} className="glass-chip ring-focus group flex w-full items-center gap-3 rounded-2xl p-2 pr-3 text-left transition hover:brightness-125">
+      <SmartImg media={r.cover} fallback={r} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+      <span className="min-w-0 flex-1">
+        <span className="text-[11px] font-semibold uppercase tracking-wider t-accent">{label}</span>
+        <span className="block truncate font-display text-[17px] font-bold leading-tight t-main">{r.title}</span>
+        <span className="flex items-center gap-1 truncate text-xs t-muted">
+          {r.kind === 'producto' ? <>{r.narrativeTag}{r.tarifa && <strong className="ml-1 t-accent">· {r.tarifa}</strong>}</> : <>{r.location && <MapPin size={11} className="shrink-0" aria-hidden="true" />}{r.location || r.shortDescription}</>}
+        </span>
+      </span>
+      <ArrowRight size={16} className="shrink-0 t-muted transition group-hover:translate-x-0.5" aria-hidden="true" />
+    </button>
+  );
+}
+
+function BotMsg({ m, onPick, onAsk, onRetry, reduce }) {
+  const [more, setMore] = useState(false);
+  const shown = more ? m.results : m.results?.slice(0, 5);
+  return (
+    <div className="flex items-start gap-2.5">
+      <span className="bg-accent grid h-8 w-8 shrink-0 place-items-center rounded-full" aria-hidden="true"><Sparkles size={15} /></span>
+      <div className="min-w-0 flex-1 space-y-2">
+        {m.text && <p className="max-w-[95%] rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[15px] leading-relaxed t-main" style={{ background: 'rgb(255 255 255 / .08)' }}>{m.text}</p>}
+        {m.warn && (
+          <p className="flex flex-wrap items-center gap-2 rounded-2xl px-3.5 py-2 text-sm t-muted" style={{ background: 'rgb(217 160 67 / .1)' }}>
+            <AlertTriangle size={15} className="t-accent" aria-hidden="true" />{m.warn}
+            <button type="button" onClick={onRetry} className="ring-focus inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold t-main" style={{ background: 'rgb(255 255 255 / .1)' }}><RefreshCw size={12} aria-hidden="true" />Reintentar</button>
+          </p>
+        )}
+        {shown?.length > 0 && (
+          <ul className="space-y-1.5">
+            {shown.map(({ it }, i) => (
+              <motion.li key={it.id} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: reduce ? 0 : i * 0.05 }}><ResultCard r={it} onPick={onPick} /></motion.li>
+            ))}
+          </ul>
+        )}
+        {m.results?.length > 5 && <button type="button" onClick={() => setMore((v) => !v)} className="ring-focus rounded-full px-3 py-1.5 text-sm font-semibold t-accent">{more ? 'Ver menos' : `Ver los ${m.results.length} resultados`}</button>}
+        {m.chips && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {(m.suggest ? QUICK.map((q) => ({ id: q, ask: q, emoji: '🔎' })) : CHIPS).map((c) => (
+              <button key={c.id} type="button" onClick={() => onAsk(c.ask, c.id)} className="glass-chip ring-focus rounded-full px-3 py-2 text-sm font-semibold t-main transition hover:-translate-y-0.5 hover:brightness-125"><span aria-hidden="true">{c.emoji} </span>{c.ask}</button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Asistente turístico (buscador conversacional) sobre el catálogo vivo: Oferentes + ProductosOfrecidos + catálogo local. Ctrl/⌘+K. */
 export default function BuscadorDTI({ onPick }) {
   const reduce = useReducedMotion();
-  const { items } = useDTIData();
-  const index = useMemo(() => buildIndex(items), [items]);
-  const [open, setOpen] = useState(false), [q, setQ] = useState(''), [intent, setIntent] = useState(null), [act, setAct] = useState(0);
-  const input = useRef(null), list = useRef(null), lastFocus = useRef(null);
-  const it = INTENTS.find((x) => x.id === intent);
-  const results = useMemo(() => search(index, q, { filter: it?.filter, limit: 30 }), [index, q, it]);
-  useEffect(() => setAct(0), [q, intent]);
-  useAmbientClaim('search', results[act]?.it.cover, PRIORITY.modal, open && !!results[act]); // el fondo sigue al resultado activo
+  const { items, productos, loading, error, origin, refresh } = useDTIData();
+  const index = useMemo(() => buildIndex([...items, ...productos.map(productoItem)]), [items, productos]);
+  const [open, setOpen] = useState(false), [q, setQ] = useState(''), [msgs, setMsgs] = useState([WELCOME]), [typing, setTyping] = useState(false);
+  const input = useRef(null), log = useRef(null), lastFocus = useRef(null), pending = useRef(null);
+  const live = useRef({ index, loading, error, origin }); live.current = { index, loading, error, origin };
 
   useEffect(() => {
     const k = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen((v) => !v); } else if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement?.tagName)) { e.preventDefault(); setOpen(true); } };
-    const o = (e) => { setOpen(true); if (e.detail) setQ(e.detail); };
+    const o = (e) => { setOpen(true); if (e.detail) setTimeout(() => ask(e.detail), 250); };
     window.addEventListener('keydown', k); window.addEventListener('dti:search', o);
     return () => { window.removeEventListener('keydown', k); window.removeEventListener('dti:search', o); };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) { lastFocus.current?.focus?.({ preventScroll: true }); return; }
     lastFocus.current = document.activeElement;
     const html = document.documentElement, prev = html.style.overflow; html.style.overflow = 'hidden';
-    const t = setTimeout(() => input.current?.focus(), 30);
+    const t = setTimeout(() => input.current?.focus(), 40);
     return () => { html.style.overflow = prev; clearTimeout(t); };
   }, [open]);
-  useEffect(() => { list.current?.querySelector(`[data-i="${act}"]`)?.scrollIntoView({ block: 'nearest' }); }, [act]);
+  useEffect(() => { const el = log.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' }); }, [msgs, typing, reduce]);
+  useEffect(() => () => clearTimeout(pending.current), []);
 
+  /** Responde con los datos vivos; si la hoja aún carga, espera hasta 4 s. */
+  function answer(text, intentId) {
+    const started = Date.now();
+    const run = () => {
+      const { index: ix, loading: ld, error: er, origin: or } = live.current;
+      if (ld && or !== 'hoja' && Date.now() - started < 4000) { pending.current = setTimeout(run, 250); return; }
+      const det = intentId ? { intent: INTENTS.find((i) => i.id === intentId), rest: '' } : detectIntent(text);
+      const results = search(ix, det.rest, { filter: det.intent?.filter, limit: 60 });
+      const warn = er && or !== 'hoja' ? 'No pude conectarme con la hoja de CORPTUR; te respondo con la última información guardada.' : '';
+      const msg = results.length
+        ? { role: 'bot', text: summary(results, det.rest, det.intent), results, warn }
+        : { role: 'bot', text: `No encontré resultados para «${text}». Prueba con otra palabra o elige una de estas opciones:`, chips: true, suggest: true, warn };
+      setTyping(false);
+      setMsgs((m) => [...m.slice(-24), { id: `${Date.now()}b`, ...msg }]);
+    };
+    pending.current = setTimeout(run, reduce ? 0 : 450);
+  }
+  function ask(text, intentId) {
+    const t = String(text ?? '').trim(); if (!t || typing) return;
+    setMsgs((m) => [...m, { id: `${Date.now()}u`, role: 'user', text: t }]);
+    setQ(''); setTyping(true); answer(t, intentId);
+  }
   const close = () => setOpen(false);
-  const pick = (item) => { close(); setTimeout(() => onPick?.(item), reduce ? 0 : 180); };
-  const onKey = (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); if (q || intent) { setQ(''); setIntent(null); } else close(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); setAct((a) => Math.min(a + 1, results.length - 1)); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setAct((a) => Math.max(a - 1, 0)); }
-    else if (e.key === 'Enter' && results[act]) { e.preventDefault(); pick(results[act].it); }
-    else if (e.key === 'Backspace' && !q && intent) setIntent(null);
+  const pick = (r) => {
+    close();
+    const go = () => (r.kind === 'producto' ? (r.opId ? window.dispatchEvent(new CustomEvent('dti:select', { detail: r.opId })) : document.getElementById('productos')?.scrollIntoView({ behavior: 'smooth' })) : onPick?.(r));
+    setTimeout(go, reduce ? 0 : 200);
   };
-  const empty = !q.trim() && !intent;
+  const reset = () => { clearTimeout(pending.current); setTyping(false); setMsgs([WELCOME]); input.current?.focus(); };
+  const syncing = loading && origin !== 'hoja';
 
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[95] flex items-start justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:pt-[12vh]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.22 }}>
+        <motion.div className="fixed inset-0 z-[95] flex items-end justify-center sm:items-start sm:px-6 sm:pt-[8vh]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.22 }}>
           <div aria-hidden="true" onClick={close} className="absolute inset-0" style={{ background: 'rgb(var(--amb-bg-rgb) / .55)', backdropFilter: 'blur(14px) saturate(1.3)', WebkitBackdropFilter: 'blur(14px) saturate(1.3)' }} />
-          <motion.div role="dialog" aria-modal="true" aria-label="Buscar en Manaure" onKeyDown={onKey}
-            className="glass-strong relative flex max-h-[min(80dvh,680px)] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem]"
+          <motion.div role="dialog" aria-modal="true" aria-label="Asistente turístico de Manaure" onKeyDown={(e) => e.key === 'Escape' && close()}
+            className="glass-strong relative flex h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[1.75rem] sm:h-[min(82dvh,720px)] sm:rounded-[1.75rem]"
             style={{ boxShadow: '0 40px 120px -30px rgb(0 0 0 / .8), 0 0 0 1px rgb(var(--amb-accent-rgb) / .25)' }}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: -16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.98 }} transition={{ type: 'spring', stiffness: 420, damping: 34 }}>
-            {/* Entrada */}
-            <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
-              <Search size={20} className="shrink-0 t-accent" aria-hidden="true" />
-              {it && <button type="button" onClick={() => setIntent(null)} className="bg-accent ring-focus inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold" aria-label={`Quitar filtro ${it.label}`}>{it.emoji} {it.label}<X size={12} aria-hidden="true" /></button>}
-              <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} role="combobox" aria-expanded="true" aria-controls="dti-results" aria-activedescendant={results[act] ? `r-${act}` : undefined} aria-autocomplete="list"
-                placeholder={it ? 'Afina la búsqueda…' : '¿Qué quieres vivir en Manaure?'} className="min-w-0 flex-1 bg-transparent py-1.5 text-base t-main outline-none placeholder:text-[rgb(var(--amb-muted-rgb))] sm:text-lg" autoComplete="off" spellCheck="false" enterKeyHint="search" />
-              <button type="button" onClick={close} aria-label="Cerrar buscador" className="ring-focus tap grid shrink-0 place-items-center rounded-full t-muted hover:brightness-150 sm:hidden"><X size={20} aria-hidden="true" /></button>
-              <kbd className="hidden shrink-0 rounded-md border border-white/15 px-1.5 py-0.5 font-mono text-[11px] t-muted sm:block">Esc</kbd>
-            </div>
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 30, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduce ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.98 }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}>
+            <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
+              <span className="bg-accent grid h-10 w-10 shrink-0 place-items-center rounded-full" aria-hidden="true"><Sparkles size={18} /></span>
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-xl font-bold leading-none t-main">Guía DTI Manaure</p>
+                <p className="mt-1 flex items-center gap-1.5 text-xs t-muted">
+                  <span className={`h-1.5 w-1.5 rounded-full ${syncing ? 'animate-pulse' : ''}`} style={{ background: error && origin !== 'hoja' ? '#e8825f' : 'rgb(var(--amb-accent-rgb))' }} aria-hidden="true" />
+                  {syncing ? 'Consultando la hoja de CORPTUR…' : `${productos.length} productos · ${items.filter((i) => i.kind === 'oferente').length} operadores · catálogo del destino`}
+                </p>
+              </div>
+              <button type="button" onClick={reset} aria-label="Nueva conversación" title="Nueva conversación" className="ring-focus tap grid shrink-0 place-items-center rounded-full t-muted hover:brightness-150"><RotateCcw size={18} aria-hidden="true" /></button>
+              <button type="button" onClick={close} aria-label="Cerrar asistente" className="ring-focus tap grid shrink-0 place-items-center rounded-full t-muted hover:brightness-150"><X size={20} aria-hidden="true" /></button>
+            </header>
 
-            <div ref={list} className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
-              {empty && (
-                <motion.div initial="h" animate="s" variants={{ s: { transition: { staggerChildren: reduce ? 0 : 0.04 } } }}>
-                  <p className="hud-label px-1 t-muted">Explora por intención</p>
-                  <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {INTENTS.map((x) => (
-                      <motion.li key={x.id} variants={{ h: { opacity: 0, y: 8 }, s: { opacity: 1, y: 0 } }}>
-                        <button type="button" onClick={() => { setIntent(x.id); input.current?.focus(); }} className="glass-chip ring-focus flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-3 text-left text-sm font-semibold t-main transition hover:-translate-y-0.5 hover:brightness-125">
-                          <span className="text-xl" aria-hidden="true">{x.emoji}</span>{x.label}
-                        </button>
-                      </motion.li>
-                    ))}
-                  </ul>
-                  <p className="hud-label mt-5 px-1 t-muted">Búsquedas populares</p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {QUICK.map((s) => <button key={s} type="button" onClick={() => setQ(s)} className="ring-focus rounded-full px-3 py-1.5 text-sm t-muted transition hover:brightness-150" style={{ background: 'rgb(255 255 255 / .06)' }}>{s}</button>)}
-                  </div>
+            <div ref={log} role="log" aria-live="polite" aria-label="Conversación" className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5">
+              {msgs.map((m) => (
+                <motion.div key={m.id} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
+                  {m.role === 'user'
+                    ? <p className="bg-accent ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2.5 text-[15px]">{m.text}</p>
+                    : <BotMsg m={m} onPick={pick} onAsk={ask} onRetry={() => refresh()} reduce={reduce} />}
                 </motion.div>
+              ))}
+              {typing && (
+                <div className="flex items-center gap-2.5" role="status" aria-label="El asistente está escribiendo">
+                  <span className="bg-accent grid h-8 w-8 place-items-center rounded-full" aria-hidden="true"><Sparkles size={15} /></span>
+                  <span className="flex gap-1 rounded-2xl rounded-tl-md px-4 py-3.5" style={{ background: 'rgb(255 255 255 / .08)' }}>
+                    {[0, 1, 2].map((i) => <motion.span key={i} className="h-2 w-2 rounded-full bg-white/70" animate={reduce ? undefined : { y: [0, -4, 0], opacity: [0.4, 1, 0.4] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} />)}
+                  </span>
+                  {syncing && <span className="text-xs t-muted">Leyendo la hoja…</span>}
+                </div>
               )}
+            </div>
 
-              {!empty && (
-                results.length ? (
-                  <ul id="dti-results" role="listbox" aria-label={`${results.length} resultados`} className="space-y-1">
-                    {results.map(({ it: r }, i) => {
-                      const v = VOCATION[r.vocacion], label = r.kind === 'oferente' ? (v?.label ?? 'Oferente') : (SECTIONS[r.section]?.label ?? r.category);
-                      return (
-                        <motion.li key={r.id} id={`r-${i}`} data-i={i} role="option" aria-selected={i === act} layout={!reduce}
-                          initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, delay: reduce ? 0 : Math.min(i, 8) * 0.025 }}>
-                          <button type="button" onClick={() => pick(r)} onMouseMove={() => setAct(i)} tabIndex={-1}
-                            className="relative flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors">
-                            {i === act && <motion.span layoutId="search-active" className="absolute inset-0 rounded-2xl" style={{ background: 'rgb(var(--amb-accent-rgb) / .14)', boxShadow: 'inset 0 0 0 1px rgb(var(--amb-accent-rgb) / .35)' }} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-                            <SmartImg media={r.cover} fallback={r} alt="" className="relative h-14 w-14 shrink-0 rounded-xl object-cover sm:h-16 sm:w-16" />
-                            <span className="relative min-w-0 flex-1">
-                              <span className="text-[11px] font-semibold uppercase tracking-wider t-accent">{label}</span>
-                              <span className="block truncate font-display text-lg font-bold leading-tight t-main"><Mark text={r.title} q={q} /></span>
-                              <span className="flex items-center gap-1 truncate text-sm t-muted">{r.location && <MapPin size={12} className="shrink-0" aria-hidden="true" />}{r.location || r.shortDescription}</span>
-                            </span>
-                            <span className="relative hidden shrink-0 t-muted sm:block">{i === act ? <CornerDownLeft size={16} aria-hidden="true" /> : <ArrowRight size={16} className="opacity-40" aria-hidden="true" />}</span>
-                          </button>
-                        </motion.li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <div className="px-2 py-10 text-center">
-                    <p className="font-display text-2xl font-bold t-main">Sin coincidencias</p>
-                    <p className="mt-1 text-sm t-muted">Prueba con «aves», «dormir», «parapente» o explora por intención.</p>
-                    <button type="button" onClick={() => { setQ(''); setIntent(null); }} className="glass-chip ring-focus mt-4 rounded-full px-4 py-2 text-sm font-semibold t-main">Ver sugerencias</button>
-                  </div>
-                )
-              )}
-            </div>
-            <div className="hidden items-center justify-between border-t border-white/10 px-5 py-2.5 text-xs t-muted sm:flex">
-              <span className="flex items-center gap-3"><span><kbd className="font-mono">↑↓</kbd> navegar</span><span><kbd className="font-mono">↵</kbd> abrir</span></span>
-              <span><kbd className="font-mono">{isMac ? '⌘' : 'Ctrl'} K</kbd> buscar en cualquier momento</span>
-            </div>
+            <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="flex items-center gap-2 border-t border-white/10 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">
+              <label htmlFor="dti-ask" className="sr-only">Escribe tu pregunta</label>
+              <input id="dti-ask" ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej.: ¿dónde puedo volar en parapente?" autoComplete="off" enterKeyHint="send"
+                className="min-h-[46px] min-w-0 flex-1 rounded-full px-4 text-base t-main outline-none placeholder:text-[rgb(var(--amb-muted-rgb))]" style={{ background: 'rgb(var(--amb-bg-rgb) / .7)', boxShadow: 'inset 0 0 0 1px rgb(var(--amb-accent-rgb) / .3)' }} />
+              <button type="submit" disabled={!q.trim() || typing} aria-label="Enviar pregunta" className="bg-accent ring-focus grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full transition hover:brightness-110 disabled:opacity-50"><Send size={18} aria-hidden="true" /></button>
+            </form>
+            <p className="hidden pb-2 text-center text-[11px] t-muted sm:block"><kbd className="font-mono">{isMac ? '⌘' : 'Ctrl'} K</kbd> abre el asistente · <kbd className="font-mono">Esc</kbd> cierra</p>
           </motion.div>
         </motion.div>
       )}

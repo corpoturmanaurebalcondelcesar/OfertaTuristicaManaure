@@ -45,7 +45,7 @@ export default function ExperienceCard({ item, onOpen, index = 0 }) {
             {item.location && <p className="flex items-center gap-1.5 text-xs t-muted"><MapPin size={13} className="shrink-0 t-accent" aria-hidden="true" /><span className="truncate">{item.location}</span></p>}
           </div>
         </button>
-        {item.audio && <AudioChip audio={item.audio} title={item.title} className="px-5 pb-4" />}
+        {item.audio && <AudioChip audio={item.audio} title={item.title} className="glass-chip mx-5 mb-5 rounded-2xl p-2.5 pr-3.5" />}
         {(wa || ig) && (
           <div className="flex gap-2 px-5 pb-5">
             {wa && <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp de ${item.title}`} className="ring-focus tap inline-flex flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold text-white" style={{ background: 'var(--dti-wa)' }}><WhatsApp width={17} height={17} />WhatsApp</a>}

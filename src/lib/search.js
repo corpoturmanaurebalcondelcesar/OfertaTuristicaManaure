@@ -44,7 +44,7 @@ export function buildIndex(items) {
       tags: [it.narrativeTag, ...(it.cats ?? [])].filter(Boolean).join(' '),
       place: [it.location, it.municipio, ZONES[it.zona]?.label].filter(Boolean).join(' '),
       products: (it.productos ?? it.offers ?? []).map((p) => `${p.nombre ?? p.title ?? ''} ${p.categoria ?? ''}`).join(' '),
-      text: [it.shortDescription, it.longDescription, it.vinculo].filter(Boolean).join(' '),
+      text: [it.shortDescription, it.longDescription, it.vinculo, it.scientific, it.habitat, it.lugar].filter(Boolean).join(' '),
     };
     return { it, t: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, [...new Set(tokenize(v))]])), titleFold: fold(it.title) };
   });
@@ -93,7 +93,6 @@ export const INTENTS = [
   { id: 'operadores', emoji: '🧭', label: 'Operadores turísticos', ask: '¿Qué operadores turísticos hay?', filter: (it) => it.kind === 'oferente', rx: /\b(operador(es)?|oferentes?|empresas?|prestadores?|agencias?)\b/ },
   { id: 'productos', emoji: '🛍️', label: 'Productos locales', ask: 'Ver productos locales', filter: (it) => it.kind === 'producto', rx: /\b(productos?|planes?|paquetes?|tours?|servicios?|tarifas?|precios?)\b/ },
   { id: 'aves', emoji: '🦜', label: 'Avistamiento de aves', ask: 'Avistamiento de aves', rx: /\b(aves?|pajaros?|avistamiento|aviturismo)\b/, filter: (it) => inSec('Aves')(it) || has(/\baves?\b|aviturismo/)(it) },
-  { id: 'dormir', emoji: '⛺', label: 'Dónde dormir', ask: '¿Dónde alojarme?', rx: /\b(dormir|alojar(me|se)?|alojamientos?|hospedaje|hospedarme|quedarme|hotel(es)?|hostal(es)?)\b/, filter: (it) => inSec('OfertaAlojamientos')(it) || it.vocacion === 'alojamiento_glamping' },
   { id: 'magia', emoji: '✨', label: 'Realismo mágico', ask: 'Lugares de realismo mágico', rx: /\b(realismo|magico|magia)\b/, filter: inSec('LugaresRealismoMagico') },
   { id: 'naturaleza', emoji: '🌿', label: 'Naturaleza y aventura', ask: 'Planes de naturaleza y aventura', filter: (it) => has(/eco|naturaleza|sendero|paramo|pozo|rio|aventura|parapente|mirador/)(it) },
   { id: 'deportes', emoji: '🪂', label: 'Deportes', ask: 'Deportes y aventura', rx: /\b(deportes?|deportivos?)\b/, filter: (it) => inSec('ServiciosDeportivos')(it) || it.vocacion === 'aventura_deportes' },

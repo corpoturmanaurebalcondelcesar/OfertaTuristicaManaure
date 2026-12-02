@@ -6,7 +6,7 @@ import { useAmbientPalette } from '../../hooks/useAmbientPalette';
 // Ascenso narrativo: cada sección de la página es un "piso" de la Serranía del Perijá (msnm aproximados).
 const STOPS = [
   ['inicio', 750], ['territorio', 950], ['operadores', 1200], ['productos', 1450], ['atractivos', 1700],
-  ['aves', 2100], ['alojamientos', 2300], ['deportes', 2450], ['magia', 2700],
+  ['aves', 2150], ['deportes', 2450], ['magia', 2700],
 ];
 export const ALT_MIN = 750, ALT_MAX = 2700;
 const PISOS = [

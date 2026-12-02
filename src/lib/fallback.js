@@ -17,7 +17,6 @@ const RULES = [
 ];
 const BY_SECTION = {
   Aves: ['Aves/Silfo colilargo', 'Aves/Tangara de montaña ventriescarlata'],
-  OfertaAlojamientos: ['Periplo/NocheEstrellada1', 'Plaza4', 'QueHacerManaure/LaDanta'],
   ServiciosDeportivos: ['Periplo/Periplo9', 'QueHacerManaure/PaintBall'],
   LugaresRealismoMagico: ['Periplo/NocheEstrellada3', 'Periplo/Periplo11'],
   AtractivosTuristicos: ['QueHacerManaure/Quehacer1', 'QueHacerManaure/PlazaManaure', 'QueHacerManaure/PozoAzul'],
@@ -43,3 +42,16 @@ export function fallbackFor(item) {
   const sec = typeof item === 'object' && BY_SECTION[item.section];
   return (sec && pick(sec, seed)) || pick(GENERIC, seed || nk(t));
 }
+
+/* ───────── Respaldo de la pestaña "Aves" (sin red o si la hoja falla) ─────────
+   Especies de la vertiente de Manaure en la Serranía del Perijá con foto local en public/Fotos/Aves/. */
+export const AVES_RESPALDO = [
+  { nombre_comun: 'Chamicero del Perijá (Canastero)', nombre_cientifico: 'Asthenes perijana', familia: 'Furnariidae', piso_termico: 'Páramo', altitud: '2.900–3.400 msnm', estado_de_conservacion: 'EN', endemica: 'Sí', descripcion: 'Ave discreta de matorrales de páramo; endémica de la Serranía del Perijá.', habitat: 'Matorral de páramo y bordes de bosque enano', donde_verla: 'Páramo de Sabana Rubia' },
+  { nombre_comun: 'Metalura del Perijá', nombre_cientifico: 'Metallura iracunda', familia: 'Trochilidae', piso_termico: 'Páramo', altitud: '2.800–3.200 msnm', estado_de_conservacion: 'NT', endemica: 'Sí', descripcion: 'Colibrí brillante de los páramos, de cola rojiza metálica.', habitat: 'Bordes de bosque altoandino y páramo', donde_verla: 'Páramo de Sabana Rubia' },
+  { nombre_comun: 'Tangara de montaña ventriescarlata', nombre_cientifico: 'Anisognathus igniventris', familia: 'Thraupidae', piso_termico: 'Páramo', altitud: '2.500–3.500 msnm', estado_de_conservacion: 'LC', descripcion: 'Vientre de fuego: habitante de los bosques nublados altos y el subpáramo.', habitat: 'Bosque altoandino y subpáramo' },
+  { nombre_comun: 'Quetzal cabecidorado', nombre_cientifico: 'Pharomachrus auriceps', familia: 'Trogonidae', piso_termico: 'Bosque andino', altitud: '1.800–3.000 msnm', estado_de_conservacion: 'LC', descripcion: 'Verde esmeralda; una de las aves más buscadas por los observadores.', habitat: 'Bosque de niebla', donde_verla: 'Bosques de la vía a Sabana Rubia', temporada: 'Mañanas despejadas' },
+  { nombre_comun: 'Gorrión-montés del Perijá', nombre_cientifico: 'Atlapetes nigrifrons', familia: 'Passerellidae', piso_termico: 'Bosque andino', altitud: '1.800–3.000 msnm', estado_de_conservacion: 'LC', endemica: 'Casi', descripcion: 'Plumaje amarillo y negro entre el follaje del sotobosque.', habitat: 'Bordes de bosque y matorrales' },
+  { nombre_comun: 'Perdiz de monte frentinegra', nombre_cientifico: 'Odontophorus atrifrons', familia: 'Odontophoridae', piso_termico: 'Bosque andino', altitud: '1.800–3.000 msnm', estado_de_conservacion: 'VU', descripcion: 'Sigilosa: recorre en grupos el sotobosque húmedo.', habitat: 'Sotobosque de bosque de niebla' },
+  { nombre_comun: 'Silfo colilargo', nombre_cientifico: 'Aglaiocercus kingii', familia: 'Trochilidae', piso_termico: 'Piso templado', altitud: '1.200–2.500 msnm', estado_de_conservacion: 'LC', descripcion: 'Colibrí de cola larga y vuelo veloz.', habitat: 'Bordes de bosque y jardines', donde_verla: 'Fincas y senderos de ladera' },
+  { nombre_comun: 'Tangara de capucha azul', nombre_cientifico: 'Sporathraupis cyanocephala', familia: 'Thraupidae', piso_termico: 'Piso templado', altitud: '1.400–2.800 msnm', estado_de_conservacion: 'LC', descripcion: 'Plumaje azul y verde en bosques de montaña.', habitat: 'Bosque montano y bordes' },
+];

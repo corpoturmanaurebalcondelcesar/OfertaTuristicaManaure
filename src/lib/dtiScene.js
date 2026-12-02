@@ -348,8 +348,9 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
     return moving;
   }
   function loop(now) {
-    raf = 0; if (disposed) return;
-    const animating = frame(now); dirty = false;
+    if (disposed) return;
+    raf = -1; // dentro del frame: redraw() no agenda otro rAF
+    const animating = frame(now); dirty = false; raf = 0;
     renderer.render(scene, cam);
     if ((animating || dirty) && visible && !document.hidden) raf = requestAnimationFrame(loop);
   }

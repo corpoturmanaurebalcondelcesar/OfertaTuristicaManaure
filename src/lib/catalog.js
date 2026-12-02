@@ -184,7 +184,7 @@ export function mergeCatalog(local, remote) {
 }
 export const finalize = (items) => items.map(attachMedia);
 
-/* ───────── Pestaña opcional "Catalogo": contenido editorial (atractivos, aves, alojamientos, deportes, realismo mágico, portada) ─────────
+/* ───────── Pestaña opcional "Catalogo": contenido editorial (atractivos, deportes, realismo mágico, portada) ─────────
    Columnas (encabezados flexibles): Seccion · Titulo · Categoria · Etiqueta · Descripcion · Ubicacion · Carpeta · Fotos · Audio · Video · Estado · Orden.
    Si una sección tiene filas aquí, la hoja MANDA en esa sección (altas, ediciones y bajas se reflejan); si no, se usa src/data como respaldo. */
 const FC = {

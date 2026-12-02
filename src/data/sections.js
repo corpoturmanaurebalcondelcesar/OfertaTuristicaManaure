@@ -5,7 +5,6 @@ export const SECTIONS = {
   HeroManaure: { label: 'Inicio', aliases: ['hero', 'inicio', 'portada', 'carrusel', 'banner'] },
   AtractivosTuristicos: { label: 'Atractivos turísticos', aliases: ['atractivos', 'atractivo', 'turismo', 'patrimonio', 'lugares'] },
   Aves: { label: 'Aves del Perijá', aliases: ['ave', 'avistamiento', 'ornitologia', 'avesdelperija'] },
-  OfertaAlojamientos: { label: 'Alojamientos', aliases: ['alojamiento', 'alojamientos', 'hospedaje', 'hospedajes', 'hotel', 'glamping'] },
   ServiciosDeportivos: { label: 'Servicios deportivos', aliases: ['deportes', 'deportivos', 'deporte', 'aventura', 'serviciosdeportivos'] },
   LugaresRealismoMagico: { label: 'Realismo mágico', aliases: ['realismomagico', 'magia', 'magico', 'lugaresmagicos', 'lugaresconmagia'] },
 };
@@ -16,12 +15,14 @@ export const normalizeSection = (raw) => { const k = nk(raw); return k ? INDEX.f
 const RULES = [
   ['Aves', /\b(aves?|ornitolog\w*|pajaros?)\b/],
   ['LugaresRealismoMagico', /realismo|magic[oa]/],
-  ['OfertaAlojamientos', /alojamiento|glamping|hostal|hotel|ecolodge|cabana|hospedaje|campestre|posada/],
+  // Hospedajes: sin sección de catálogo propia; se publican solo como operadores (mapa, directorio, buscador)
+  [null, /alojamiento|glamping|hostal|hotel|ecolodge|cabana|hospedaje|campestre|posada/],
   ['ServiciosDeportivos', /aventura|parapente|deporte|senderismo|trekking|camping|cuatrimoto|motos?\b|canopy|paintball|torrentismo|ciclo/],
 ];
 export function inferSection(text) {
   const t = String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  return RULES.find(([, rx]) => rx.test(t))?.[0] ?? 'AtractivosTuristicos';
+  const hit = RULES.find(([, rx]) => rx.test(t));
+  return hit ? hit[0] : 'AtractivosTuristicos';
 }
 export function canonCategory(tipo) {
   const t = String(tipo ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

@@ -3,8 +3,6 @@ import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import HeroManaure from '../components/sections/HeroManaure';
 import AtractivosTuristicos from '../components/sections/AtractivosTuristicos';
-import Aves from '../components/sections/Aves';
-import OfertaAlojamientos from '../components/sections/OfertaAlojamientos';
 import ServiciosDeportivos from '../components/sections/ServiciosDeportivos';
 import LugaresRealismoMagico from '../components/sections/LugaresRealismoMagico';
 import MediaGalleryModal from '../components/media/MediaGalleryModal';
@@ -17,11 +15,13 @@ import InstalarApp from '../components/ui/InstalarApp';
 import { scrollToEl, startSmoothScroll } from '../lib/smoothScroll';
 import { morph } from '../lib/viewTransitions';
 
-const TerritorioDTI = lazy(() => import('../components/sections/TerritorioDTI')); // three + gsap se cargan aparte (FCP rápido en 3G/4G)
+// Escenas 3D (three + gsap en un chunk compartido): se cargan aparte para un FCP rápido en 3G/4G
+const TerritorioDTI = lazy(() => import('../components/sections/TerritorioDTI'));
+const Aves = lazy(() => import('../components/sections/Aves'));
 
-function SkeletonSerrano() {
+function SkeletonSerrano({ id = 'territorio', label = 'Cargando el mapa del territorio' }) {
   return (
-    <section id="territorio" aria-busy="true" aria-label="Cargando el mapa del territorio" className="px-3 py-14 sm:px-6 lg:px-8">
+    <section id={id} aria-busy="true" aria-label={label} className="px-3 py-14 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-4">
         <div className="h-4 w-56 animate-pulse rounded-full bg-white/10" />
         <div className="h-12 w-full max-w-xl animate-pulse rounded-2xl bg-white/10" />
@@ -48,6 +48,7 @@ export default function Home() {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     setSel(null); // cierra la galería abierta, si la hay
     if (item.kind === 'oferente') { window.dispatchEvent(new CustomEvent('dti:select', { detail: item.id })); return; }
+    if (item.section === 'Aves') { window.dispatchEvent(new CustomEvent('aves:select', { detail: item.id })); return; }
     const card = document.querySelector(`[data-item-id="${CSS.escape(item.id)}"]`);
     const target = card ?? document.getElementById(ANCHOR[item.section] ?? 'territorio');
     scrollToEl(target, { offset: card ? -Math.max(88, (window.innerHeight - card.offsetHeight) / 2) : -88, immediate: reduce });
@@ -66,8 +67,9 @@ export default function Home() {
         <OperadoresTuristicos />
         <ProductosOfrecidos />
         <AtractivosTuristicos onOpen={open} />
-        <Aves onOpen={open} />
-        <OfertaAlojamientos onOpen={open} />
+        <Suspense fallback={<SkeletonSerrano id="aves" label="Cargando la montaña de aves" />}>
+          <Aves onOpen={open} />
+        </Suspense>
         <ServiciosDeportivos onOpen={open} />
         <LugaresRealismoMagico onOpen={open} />
       </main>

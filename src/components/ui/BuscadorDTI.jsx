@@ -10,11 +10,11 @@ import { scrollToEl } from '../../lib/smoothScroll';
 
 export const openSearch = (q = '') => window.dispatchEvent(new CustomEvent('dti:search', { detail: q }));
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-const CHIPS = ['operadores', 'productos', 'aves', 'dormir', 'naturaleza', 'whatsapp'].map((id) => INTENTS.find((i) => i.id === id));
-const WELCOME = { id: 'w', role: 'bot', text: '¡Hola! Soy tu guía del Destino Turístico Inteligente de Manaure. Pregúntame por operadores, planes, aves, dónde dormir o qué hacer en la Serranía del Perijá.', chips: true };
+const CHIPS = ['operadores', 'productos', 'aves', 'naturaleza', 'deportes', 'whatsapp'].map((id) => INTENTS.find((i) => i.id === id));
+const WELCOME = { id: 'w', role: 'bot', text: '¡Hola! Soy tu guía del Destino Turístico Inteligente de Manaure. Pregúntame por operadores, planes, aves o qué hacer en la Serranía del Perijá.', chips: true };
 
-const KIND = (r) => (r.kind === 'producto' ? 'producto' : r.kind === 'oferente' ? 'operador' : r.section === 'Aves' ? 'ave' : r.section === 'OfertaAlojamientos' ? 'alojamiento' : 'lugar');
-const PLURAL = { producto: 'productos', operador: 'operadores', ave: 'aves', alojamiento: 'alojamientos', lugar: 'lugares' };
+const KIND = (r) => (r.kind === 'producto' ? 'producto' : r.kind === 'oferente' ? 'operador' : r.section === 'Aves' ? 'ave' : 'lugar');
+const PLURAL = { producto: 'productos', operador: 'operadores', ave: 'aves', lugar: 'lugares' };
 function summary(results, q, intent) {
   if (intent && !q) return `${intent.emoji} ${results.length === 1 ? 'Encontré 1 resultado' : `Encontré ${results.length} resultados`} en «${intent.label}»:`;
   const c = {}; results.forEach(({ it }) => { const k = KIND(it); c[k] = (c[k] ?? 0) + 1; });
@@ -33,7 +33,7 @@ function ResultCard({ r, onPick }) {
         <span className="text-[11px] font-semibold uppercase tracking-wider t-accent">{label}</span>
         <span className="block truncate font-display text-[17px] font-bold leading-tight t-main">{r.title}</span>
         <span className="flex items-center gap-1 truncate text-xs t-muted">
-          {r.kind === 'producto' ? <>{r.narrativeTag}{r.tarifa && <strong className="ml-1 t-accent">· {r.tarifa}</strong>}</> : <>{r.location && <MapPin size={11} className="shrink-0" aria-hidden="true" />}{r.location || r.shortDescription}</>}
+          {r.kind === 'producto' ? <>{r.narrativeTag}{r.tarifa && <strong className="ml-1 t-accent">· {r.tarifa}</strong>}</> : r.kind === 'ave' && r.scientific ? <em>{r.scientific}</em> : <>{r.location && <MapPin size={11} className="shrink-0" aria-hidden="true" />}{r.location || r.shortDescription}</>}
         </span>
       </span>
       <ArrowRight size={16} className="shrink-0 t-muted transition group-hover:translate-x-0.5" aria-hidden="true" />

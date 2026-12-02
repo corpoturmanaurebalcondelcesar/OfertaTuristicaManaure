@@ -10,7 +10,6 @@ export const NAV = [
   ['productos', null, 'Productos'],
   ['atractivos', 'AtractivosTuristicos', 'Atractivos'],
   ['aves', 'Aves', 'Aves'],
-  ['alojamientos', 'OfertaAlojamientos', 'Alojamientos'],
   ['deportes', 'ServiciosDeportivos', 'Aventura'],
   ['magia', 'LugaresRealismoMagico', 'Realismo mágico'],
 ];

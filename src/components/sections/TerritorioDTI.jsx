@@ -10,6 +10,7 @@ import CanalesDTI from '../ui/CanalesDTI';
 import SmartImg from '../ui/SmartImg';
 import SheetStatus from '../ui/SheetStatus';
 import { scrollToEl } from '../../lib/smoothScroll';
+import { subscribeTheme } from '../../lib/theme';
 import { morph } from '../../lib/viewTransitions';
 import { PRIORITY, useAmbientClaim } from '../../hooks/useAmbientPalette';
 
@@ -83,6 +84,7 @@ export default function TerritorioDTI({ onOpen }) {
   const sig = operators.map((o) => `${o.id}:${o.vocacion}:${o.zona}`).join('|');
   useEffect(() => { if (ready) api.current?.setOperators(operators); }, [ready, sig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api.current?.setReduced(!!reduce); }, [reduce]);
+  useEffect(() => subscribeTheme(() => setTimeout(() => api.current?.syncTheme(), 950)), []);
   // Filtros → foco/brillo + encuadre GSAP
   const first = useRef(true);
   useEffect(() => {

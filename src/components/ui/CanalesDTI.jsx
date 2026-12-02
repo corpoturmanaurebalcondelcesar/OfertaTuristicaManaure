@@ -17,7 +17,7 @@ export default function CanalesDTI({ op, size = 'lg', className = '' }) {
         </a>
       )}
       {l.instagram && (
-        <a href={l.instagram} target="_blank" rel="noopener noreferrer" aria-label={`Instagram de ${op.title}`} className={`${base} ${pad} min-w-[8.5rem] flex-1 t-main`} style={{ background: 'rgb(245 242 233 / .1)', boxShadow: 'inset 0 0 0 1px rgb(245 242 233 / .28)' }}>
+        <a href={l.instagram} target="_blank" rel="noopener noreferrer" aria-label={`Instagram de ${op.title}`} className={`${base} ${pad} min-w-[8.5rem] flex-1 t-main`} style={{ background: 'rgb(var(--amb-text-rgb) / .1)', boxShadow: 'inset 0 0 0 1px rgb(var(--amb-text-rgb) / .28)' }}>
           <Instagram width={size === 'lg' ? 19 : 16} height={size === 'lg' ? 19 : 16} />Instagram
         </a>
       )}
@@ -26,7 +26,7 @@ export default function CanalesDTI({ op, size = 'lg', className = '' }) {
           <Globe size={18} aria-hidden="true" />{isBooking ? 'Reservar' : 'Sitio web'}
         </a>
       )}
-      {tel && safeHref(`tel:${tel}`) && <a href={safeHref(`tel:${tel}`)} className={`${base} ${pad} flex-1 t-main`} style={{ background: 'rgb(245 242 233 / .1)' }}><Phone size={17} aria-hidden="true" />Llamar</a>}
+      {tel && safeHref(`tel:${tel}`) && <a href={safeHref(`tel:${tel}`)} className={`${base} ${pad} flex-1 t-main`} style={{ background: 'rgb(var(--amb-text-rgb) / .1)' }}><Phone size={17} aria-hidden="true" />Llamar</a>}
     </div>
   );
 }

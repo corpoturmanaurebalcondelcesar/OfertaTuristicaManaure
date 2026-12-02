@@ -10,8 +10,8 @@ import path from 'node:path';
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // estilos inline de React/Framer Motion
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'", // estilos inline de React (variables CSS dinámicas)
+  "font-src 'self'", // fuentes alojadas en la app (@fontsource)
   "img-src 'self' data: blob: https:", // fotos locales, Drive/Googleusercontent y URLs https de la hoja
   "media-src 'self' blob: https:",
   "connect-src 'self' https://docs.google.com https://*.googleusercontent.com",
@@ -95,8 +95,11 @@ function fotos() {
   };
 }
 
-/* PWA (Workbox): App Shell en precache; hoja de Google = NetworkFirst (en vivo con señal, última copia sin señal);
-   fotos y cantos = CacheFirst con límite y expiración (los cantos admiten peticiones Range para <audio>). */
+/* PWA offline-first (Workbox):
+   · precache: App Shell (HTML, JS, CSS), fuentes locales, íconos y TODAS las fotos de public/Fotos (~7 MB, sin videos);
+   · hoja de Google = NetworkFirst (en vivo con señal, última copia sin señal);
+   · cantos = CacheFirst con soporte de peticiones Range (<audio>); src/lib/pwa.js los precalienta en segundo plano;
+   · videos (decenas de MB) quedan fuera para no agotar el almacenamiento del teléfono. */
 function pwa(base) {
   return VitePWA({
     registerType: 'autoUpdate',
@@ -115,12 +118,12 @@ function pwa(base) {
       ],
     },
     workbox: {
-      globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
-      globIgnores: ['Fotos/**'], // ~100 MB: se cachean bajo demanda (CacheFirst)
+      globPatterns: ['**/*.{js,css,html,svg,png,jpg,jpeg,webp,avif,ico,woff2,webmanifest}'],
+      globIgnores: ['**/*.{mp4,mov,webm,m4v}'],
       navigateFallback: 'index.html',
       navigateFallbackDenylist: [/\/Fotos\//],
       cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true,
-      maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+      maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       runtimeCaching: [
         { urlPattern: /^https:\/\/docs\.google\.com\/spreadsheets\/.*\/gviz\//, handler: 'NetworkFirst',
           options: { cacheName: 'dti-sheets', networkTimeoutSeconds: 6, expiration: { maxEntries: 20, maxAgeSeconds: 30 * 86400 }, cacheableResponse: { statuses: [200] } } },
@@ -130,9 +133,6 @@ function pwa(base) {
           options: { cacheName: 'dti-cantos', rangeRequests: true, expiration: { maxEntries: 40, maxAgeSeconds: 90 * 86400, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } } },
         { urlPattern: /^https:\/\/(lh3\.googleusercontent\.com|drive\.google\.com\/thumbnail)/, handler: 'CacheFirst',
           options: { cacheName: 'dti-fotos-drive', expiration: { maxEntries: 80, maxAgeSeconds: 30 * 86400, purgeOnQuotaError: true }, cacheableResponse: { statuses: [0, 200] } } },
-        { urlPattern: /^https:\/\/fonts\.googleapis\.com\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'dti-fuentes-css' } },
-        { urlPattern: /^https:\/\/fonts\.gstatic\.com\//, handler: 'CacheFirst',
-          options: { cacheName: 'dti-fuentes', expiration: { maxEntries: 20, maxAgeSeconds: 365 * 86400 }, cacheableResponse: { statuses: [0, 200] } } },
       ],
     },
     devOptions: { enabled: false },

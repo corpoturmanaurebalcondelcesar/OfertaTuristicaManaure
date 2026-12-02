@@ -1,47 +1,58 @@
-// Ambientación cromática: el fondo global (variables CSS --amb-*, --ambient-primary/secondary/glow) transiciona suavemente
-// hacia la paleta de la foto "activa". Prioridad: hero (1) < sección visible (2) < hover/foco de tarjeta (3) < modal (5).
+// Ambientación cromática: las variables CSS --amb-* (y --ambient-primary/secondary/glow) transicionan suavemente
+// hacia la paleta de la foto "activa", derivada para el tema actual (día claro / noche oscura).
+// Prioridad: hero (1) < sección visible (2) < hover/foco de tarjeta (3) < modal (5).
+// Sin framer-motion: interpolación con requestAnimationFrame solo durante la transición (≈0,9 s), luego reposo.
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { animate, useReducedMotion } from 'framer-motion';
-import { DEFAULT_PALETTE, applyPaletteVars, getPalette, mixPalettes } from '../lib/palette';
+import { DEFAULTS, applyPaletteVars, getStats, mixPalettes, paletteFor } from '../lib/palette';
+import { getTheme, subscribeTheme } from '../lib/theme';
 
 export const PRIORITY = { hero: 1, section: 2, hover: 3, modal: 5 };
 const Ctx = createContext({ claim() {}, release() {}, bg: null, setAltitude() {} });
 
 /** Altitud normalizada 0 (valle) … 1 (páramo) → variable CSS --amb-alt que tiñe la atmósfera del fondo (sin re-render). */
 const setAltitude = (p) => { if (typeof document !== 'undefined') document.documentElement.style.setProperty('--amb-alt', String(Math.max(0, Math.min(1, p)).toFixed(3))); };
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const ease = (t) => 1 - Math.pow(1 - t, 3);
 
 export function AmbientProvider({ children }) {
-  const reduce = useReducedMotion();
   const claims = useRef(new Map());
   const seq = useRef(0);
-  const current = useRef(DEFAULT_PALETTE);
-  const anim = useRef(null);
-  const topKey = useRef('default');
+  const current = useRef(DEFAULTS[getTheme() ?? 'day'] ?? DEFAULTS.day);
+  const raf = useRef(0);
+  const topKey = useRef('');
   const [bg, setBg] = useState(null); // foto activa (solo imágenes) para la capa difusa del fondo global
 
-  useEffect(() => { applyPaletteVars(DEFAULT_PALETTE); return () => anim.current?.stop(); }, []);
-
   const go = useCallback((target) => {
-    anim.current?.stop();
+    cancelAnimationFrame(raf.current);
     const from = current.current;
-    if (reduce) { current.current = target; applyPaletteVars(target); return; }
-    anim.current = animate(0, 1, {
-      duration: 1.15, ease: [0.22, 1, 0.36, 1],
-      onUpdate: (t) => { const p = mixPalettes(from, target, t); current.current = p; applyPaletteVars(p); },
-      onComplete: () => { current.current = target; applyPaletteVars(target); },
-    });
-  }, [reduce]);
+    if (reducedMotion()) { current.current = target; applyPaletteVars(target); return; }
+    const t0 = performance.now(), D = 900;
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / D), p = mixPalettes(from, target, ease(t));
+      current.current = p; applyPaletteVars(p);
+      if (t < 1) raf.current = requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+  }, []);
 
-  const resolve = useCallback(async () => {
+  const resolve = useCallback(async (force = false) => {
     let top = null;
     for (const c of claims.current.values()) if (!top || c.priority > top.priority || (c.priority === top.priority && c.seq > top.seq)) top = c;
-    const k = top?.url ?? 'default';
-    if (k === topKey.current) return;
+    const theme = getTheme() ?? 'day';
+    const k = `${top?.url ?? 'default'}|${theme}`;
+    if (k === topKey.current && !force) return;
     topKey.current = k;
     setBg(top?.type === 'image' ? top.url : null);
-    const p = top ? await getPalette(top) : DEFAULT_PALETTE;
-    if (topKey.current === k) go(p);
+    const stats = top ? await getStats(top) : null;
+    if (topKey.current === k) go(paletteFor(stats, theme));
   }, [go]);
+
+  useEffect(() => {
+    applyPaletteVars(current.current);
+    resolve(true);
+    const off = subscribeTheme(() => resolve(true)); // día ↔ noche: misma foto, paleta re-derivada
+    return () => { off(); cancelAnimationFrame(raf.current); };
+  }, [resolve]);
 
   const claim = useCallback((id, ref, priority) => {
     if (ref?.url) claims.current.set(id, { url: ref.url, type: ref.type, priority, seq: ++seq.current }); else claims.current.delete(id);

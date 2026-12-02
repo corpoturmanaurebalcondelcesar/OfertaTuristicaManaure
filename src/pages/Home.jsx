@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useRef, useState } from 'react';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import HeroManaure from '../components/sections/HeroManaure';
@@ -12,7 +12,7 @@ import BuscadorDTI from '../components/ui/BuscadorDTI';
 import { NAV } from '../components/layout/Navbar';
 import AltimetroVivo from '../components/ui/AltimetroVivo';
 import InstalarApp from '../components/ui/InstalarApp';
-import { scrollToEl, startSmoothScroll } from '../lib/smoothScroll';
+import { scrollToEl } from '../lib/smoothScroll';
 import { morph } from '../lib/viewTransitions';
 
 // Escenas 3D (three + gsap en un chunk compartido): se cargan aparte para un FCP rápido en 3G/4G
@@ -23,10 +23,10 @@ function SkeletonSerrano({ id = 'territorio', label = 'Cargando el mapa del terr
   return (
     <section id={id} aria-busy="true" aria-label={label} className="px-3 py-14 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-4">
-        <div className="h-4 w-56 animate-pulse rounded-full bg-white/10" />
-        <div className="h-12 w-full max-w-xl animate-pulse rounded-2xl bg-white/10" />
-        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white/[.07]" />)}</div>
-        <div className="relative h-[min(78svh,760px)] min-h-[440px] overflow-hidden rounded-[2rem] bg-white/[.05]">
+        <div className="h-4 w-56 animate-pulse rounded-full bg-[rgb(var(--amb-text-rgb)/0.1)]" />
+        <div className="h-12 w-full max-w-xl animate-pulse rounded-2xl bg-[rgb(var(--amb-text-rgb)/0.1)]" />
+        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-[rgb(var(--amb-text-rgb)/0.07)]" />)}</div>
+        <div className="relative h-[min(78svh,760px)] min-h-[440px] overflow-hidden rounded-[2rem] bg-[rgb(var(--amb-text-rgb)/0.05)]">
           <svg viewBox="0 0 400 200" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-2/3 w-full opacity-40" aria-hidden="true"><path d="M0 200 L0 120 L60 70 L110 105 L170 40 L230 95 L290 55 L350 100 L400 75 L400 200 Z" fill="#143222" /><path d="M0 200 L0 150 L80 120 L160 140 L240 115 L320 135 L400 120 L400 200 Z" fill="#1f4a31" /></svg>
         </div>
       </div>
@@ -39,7 +39,6 @@ const ANCHOR = Object.fromEntries(NAV.filter(([, sec]) => sec).map(([id, sec]) =
 export default function Home() {
   const [sel, setSel] = useState(null);
   const selRef = useRef(null); selRef.current = sel;
-  useEffect(() => startSmoothScroll(), []);
   // Abrir/cerrar la galería con View Transition: la foto de la tarjeta "vuela" al modal y regresa
   const open = useCallback((item) => morph(() => setSel(item), { from: item && `[data-vt="${CSS.escape(item.id)}"]` }), []);
   const close = useCallback(() => { const cur = selRef.current; morph(() => setSel(null), { to: cur && `[data-vt="${CSS.escape(cur.id)}"]` }); }, []);

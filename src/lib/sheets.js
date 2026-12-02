@@ -14,7 +14,7 @@ import { SECTION_ORDER } from '../data/sections';
 
 const E = import.meta.env ?? {};
 export const SHEET_ID = E.VITE_SHEET_ID || '1JwhIIdMvPJdJQhKNM4PeBbRZy-E6y4UVIoXRlwaUdeE';
-const TIMEOUT = 8000, REFRESH = 60_000 /* tiempo real: relectura cada minuto con la pestaña visible */, KEY = 'corptur:dti:v5', MAX_AGE = 24 * 3600_000;
+const TIMEOUT = 7000, REFRESH = 60_000 /* tiempo real: relectura cada minuto con la pestaña visible */, KEY = 'corptur:dti:v5';
 
 // Cada pestaña se pide por NOMBRE y, si falla o no trae las columnas esperadas, por gid (gviz devuelve la 1.ª hoja si el nombre no existe).
 const TABS = {
@@ -59,7 +59,7 @@ const HERO_LOCAL = finalize(heroSlides.map((h) => normalizeLocal({ ...h, section
 
 // Stale-While-Revalidate: localStorage (persistente) con espejo en sessionStorage si la cuota/modo privado falla.
 const store = () => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch { try { return sessionStorage; } catch { return null; } } };
-const readCache = () => { try { const c = JSON.parse(store()?.getItem(KEY)); return Array.isArray(c?.remote) && c.remote.length && Date.now() - c.t < MAX_AGE ? { ...c, content: Array.isArray(c.content) ? c.content : [], aves: Array.isArray(c.aves) ? c.aves : null } : null; } catch { return null; } };
+const readCache = () => { try { const c = JSON.parse(store()?.getItem(KEY)); return Array.isArray(c?.remote) && c.remote.length ? { ...c, content: Array.isArray(c.content) ? c.content : [], aves: Array.isArray(c.aves) ? c.aves : null } : null; } catch { return null; } };
 const writeCache = (remote, content, aves) => { try { store()?.setItem(KEY, JSON.stringify({ t: Date.now(), remote, content, aves })); } catch { /* cuota o modo privado */ } };
 // Aves: pestaña "Aves" > filas Seccion=Aves de la pestaña Catalogo > respaldo local (src/lib/fallback.js)
 const AVES_LOCAL = buildAves(AVES_RESPALDO);
@@ -96,8 +96,12 @@ const set = (patch, remote) => { snap = remote ? compute(remote, { ...snap, ...p
 
 let started = false, last = 0, inflight = null, lastSig = '';
 function load() { inflight ??= loadOnce().finally(() => { inflight = null; }); return inflight; }
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 async function loadOnce() {
   last = Date.now();
+  // Offline-first: sin red no se espera a ningún timeout; se sirve al instante la última copia guardada (cualquier antigüedad)
+  // o el respaldo incluido en la app. Al volver la red ('online') se relee la hoja.
+  if (isOffline()) return set({ loading: false, error: '' });
   const [o, p, pr, cm, av] = await Promise.allSettled([fetchTab(TABS.ops), fetchTab(TABS.prods), fetchTab(TABS.precios), fetchTab(TABS.catalogo), fetchTab(TABS.aves)]);
   if (av.status === 'rejected') console.warn('[sheets] Aves no disponible; se usa caché/respaldo:', av.reason?.message ?? av.reason);
   if (o.status === 'rejected') {
@@ -105,8 +109,8 @@ async function loadOnce() {
     if (av.status === 'fulfilled') { const list = buildAves(av.value); if (list.length) { aves = list; return set({ loading: false, error: String(o.reason?.message ?? o.reason) }, snap.ops); } }
     return set({ loading: false, error: String(o.reason?.message ?? o.reason) });
   }
-  // Sin red, la respuesta viene de la caché del Service Worker: se marca como 'cache' y se conserva la fecha original
-  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  // Si la red cayó durante la petición, la respuesta pudo venir de la caché del Service Worker: se marca 'cache'
+  const offline = isOffline();
   const meta = offline ? { origin: 'cache', updatedAt: snap.updatedAt || Date.now() } : { origin: 'hoja', updatedAt: Date.now() };
   const sig = JSON.stringify([o.value, p.value, pr.value, cm.value, av.value]);
   if (sig === lastSig) return set({ loading: false, error: '', ...meta }); // sin cambios: no recalcula
@@ -121,14 +125,15 @@ async function loadOnce() {
 function start() {
   if (started || typeof window === 'undefined') return;
   started = true; load();
-  setInterval(() => { if (document.visibilityState === 'visible' && !inflight) load(); }, REFRESH);
+  setInterval(() => { if (document.visibilityState === 'visible' && !inflight && !isOffline()) load(); }, REFRESH);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 15_000 && !inflight) load(); });
-  window.addEventListener('online', () => load());
+  window.addEventListener('online', () => { set({ loading: true }); load(); });
+  window.addEventListener('offline', () => set({ loading: false }));
 }
 const subscribe = (f) => { subs.add(f); start(); return () => subs.delete(f); };
 const getSnap = () => snap;
 
-/** { items, bySection, hero, origin: 'hoja'|'cache'|'respaldo', loading, error, updatedAt } */
+/** { items, bySection, hero, operators, productos, origin: 'hoja'|'cache'|'respaldo', loading, error, updatedAt } */
 export const useCatalog = () => useSyncExternalStore(subscribe, getSnap, getSnap);
 export const useSection = (id) => { const c = useCatalog(); return useMemo(() => c.bySection[id] ?? [], [c, id]); };
 export const refreshCatalog = () => { set({ loading: true }); return load(); };

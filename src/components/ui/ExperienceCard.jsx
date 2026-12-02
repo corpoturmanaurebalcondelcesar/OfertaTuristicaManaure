@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 import { Images, MapPin, Music2, Play } from 'lucide-react';
 import SmartImg from './SmartImg';
 import { priceLabel, waLink } from './Contacto';
@@ -7,29 +5,21 @@ import { Instagram, WhatsApp } from './Marcas';
 import { AudioChip } from '../media/AudioBirdPlayer';
 import { safeHref } from '../../lib/safe';
 import { mediaCounts } from '../../lib/media';
-import useImagePalette from '../../hooks/useImagePalette';
 import { useAmbientHover } from '../../hooks/useAmbientPalette';
 
-export default function ExperienceCard({ item, onOpen, index = 0 }) {
-  const reduce = useReducedMotion();
-  const [active, setActive] = useState(false);
+/** Tarjeta de experiencia: sin inclinación 3D ni animación de entrada; hover/foco con transición CSS. */
+export default function ExperienceCard({ item, onOpen }) {
   const hover = useAmbientHover(`card:${item.id}`, item.cover);
-  const pal = useImagePalette(item.cover, active); // glow propio de la tarjeta, solo al hover/foco
   const { photos, videos } = mediaCounts(item), price = priceLabel(item);
   const wa = safeHref(item.links?.whatsapp || (item.contact?.whatsapp ? waLink(item) : '')), ig = safeHref(item.links?.instagram || item.contact?.instagram || '');
-  const rx = useSpring(useMotionValue(0), { stiffness: 220, damping: 22 }), ry = useSpring(useMotionValue(0), { stiffness: 220, damping: 22 });
-  const transform = useMotionTemplate`perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-  const move = (e) => { if (reduce || e.pointerType !== 'mouse') return; const r = e.currentTarget.getBoundingClientRect(); ry.set(((e.clientX - r.left) / r.width - 0.5) * 7); rx.set(-((e.clientY - r.top) / r.height - 0.5) * 7); };
-  const leave = () => { rx.set(0); ry.set(0); };
   return (
-    <motion.article data-item-id={item.id} layout initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.5, delay: Math.min(index, 5) * 0.05, ease: [0.22, 1, 0.36, 1] }}>
-      <motion.div style={{ transform, '--cg': pal.accent.join(' ') }} onPointerMove={move} onPointerLeave={leave} className="glass group flex h-full flex-col overflow-hidden rounded-3xl transition-[box-shadow,border-color] duration-500 hover:border-[rgb(var(--cg)/0.65)] hover:shadow-[0_28px_80px_-28px_rgb(var(--cg)/0.85)]">
+    <article data-item-id={item.id}>
+      <div className="glass group flex h-full flex-col overflow-hidden rounded-3xl transition-[box-shadow,border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-[rgb(var(--amb-accent-rgb)/0.55)] motion-reduce:hover:translate-y-0">
         <button type="button" onClick={() => onOpen(item)} aria-label={`Ver detalle de ${item.title}`}
-          onPointerEnter={(e) => { setActive(true); hover.onPointerEnter(e); }} onPointerLeave={(e) => { setActive(false); hover.onPointerLeave(e); }}
-          onFocus={(e) => { setActive(true); hover.onFocus(e); }} onBlur={(e) => { setActive(false); hover.onBlur(e); }}
+          {...hover}
           className="ring-focus block w-full flex-1 text-left">
           <div data-vt={item.id} className="relative aspect-[4/3] overflow-hidden bg-black/30">
-            <SmartImg media={item.cover} fallback={item} alt={`${item.title}, Manaure`} badge className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.06]" />
+            <SmartImg media={item.cover} fallback={item} alt={`${item.title}, Manaure`} badge className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
             <span className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(to top, rgb(var(--amb-bg-rgb) / 0.75), transparent 55%)' }} />
             <span className="glass-chip hud-label absolute left-3 top-3 rounded-full px-3 py-1.5 t-accent">{item.narrativeTag}</span>
             <span className="absolute bottom-3 right-3 flex gap-2 text-xs t-main">
@@ -53,7 +43,7 @@ export default function ExperienceCard({ item, onOpen, index = 0 }) {
             {ig && <a href={ig} target="_blank" rel="noopener noreferrer" aria-label={`Instagram de ${item.title}`} className="glass-chip ring-focus tap inline-flex flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold t-main"><Instagram width={16} height={16} />Instagram</a>}
           </div>
         )}
-      </motion.div>
-    </motion.article>
+      </div>
+    </article>
   );
 }

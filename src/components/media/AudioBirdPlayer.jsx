@@ -47,7 +47,7 @@ export function AudioChip({ audio, title, className = '' }) {
           <span className="font-mono tabular-nums t-muted">{fmt(t)} / {fmt(dur)}</span>
         </div>
         <div className="relative -my-2 mt-0 h-11">
-          <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/15" aria-hidden="true" />
+          <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-[rgb(var(--amb-text-rgb)/0.15)]" aria-hidden="true" />
           <span className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full" style={{ width: `${pct}%`, background: 'rgb(var(--amb-accent-rgb))' }} aria-hidden="true" />
           <input type="range" min={0} max={dur || 0} step={0.1} value={Math.min(t, dur || 0)} aria-label={`Posición del canto de ${title}`} aria-valuetext={`${fmt(t)} de ${fmt(dur)}`}
             onChange={(e) => { if (el.current) el.current.currentTime = +e.target.value; setT(+e.target.value); }} className="ring-focus absolute inset-0 w-full cursor-pointer opacity-0" />

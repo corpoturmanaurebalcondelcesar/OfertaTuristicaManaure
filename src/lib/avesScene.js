@@ -388,6 +388,8 @@ export function createAvesScene(canvas, { reduced = false, isMobile = false, coa
     setAutoRotate: (v) => { auto = v; redraw(); },
     setReduced: (v) => { reduced = v; redraw(); },
     pisoY: (id) => pisoBounds(id),
+    /** Color de bruma = fondo del tema (claro de día, oscuro de noche). */
+    syncTheme: () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--amb-bg-rgb').trim().split(/\s+/).map(Number); if (v.length === 3 && v.every(Number.isFinite)) { scene.fog.color.setRGB(v[0] / 255, v[1] / 255, v[2] / 255, THREE.SRGBColorSpace); redraw(); } },
     dispose() {
       disposed = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', onVis);
       gsap.killTweensOf(V);

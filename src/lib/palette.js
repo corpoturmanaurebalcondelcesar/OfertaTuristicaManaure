@@ -1,6 +1,6 @@
-// Extracción de paleta desde una foto/video y derivación de tokens "ambient" con contraste garantizado.
-// Fondos siempre oscuros teñidos con el tono de la foto; texto casi blanco (≥ 9:1 sobre las tarjetas en el peor caso)
-// y acentos ajustados hasta ≥ 7:1 (AAA), sea la foto clara u oscura.
+// Extracción de paleta desde una foto/video y derivación de tokens "ambient" con contraste garantizado, por tema:
+// · noche: fondos oscuros teñidos con el tono de la foto; texto casi blanco (≥ 9:1) y acentos ≥ 7:1 (AAA).
+// · día:   base clara (#f8fafc teñido apenas), superficies blancas; texto oscuro (≥ 12:1), apagado ≥ 6:1 y acentos ≥ 4.8:1 (AA).
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const rgbToHsl = ([r, g, b]) => {
   r /= 255; g /= 255; b /= 255;
@@ -58,6 +58,21 @@ function analyze(data) {
 }
 
 const TEXT = [244, 247, 245];
+const BASE_DAY = [248, 250, 252]; // #f8fafc
+/** Paleta clara (modo día) con el matiz de la foto. */
+export function derivePaletteDay({ dom, sec }) {
+  const [dh, ds] = dom;
+  const sh = sec ? sec[0] : (dh + 0.09) % 1, ss = sec ? sec[1] : ds;
+  const bg = mix(BASE_DAY, hslToRgb([dh, 0.55, 0.9]), 0.1);
+  const bg2 = [255, 255, 255];
+  const text = ensureContrast(hslToRgb([dh, 0.3, 0.13]), bg, 12);
+  const muted = ensureContrast(hslToRgb([dh, 0.14, 0.36]), bg, 6);
+  const accent = ensureContrast(hslToRgb([dh, clamp(ds * 1.1, 0.55, 0.9), 0.38]), bg, 4.8);
+  const accent2 = ensureContrast(hslToRgb([sh, clamp(ss * 1.1, 0.55, 0.9), 0.38]), bg, 4.8);
+  const glow1 = hslToRgb([dh, 0.7, 0.84]), glow2 = hslToRgb([sh, 0.75, 0.86]), glow3 = hslToRgb([(dh + 0.12) % 1, 0.5, 0.9]);
+  const onAccent = contrast([255, 255, 255], accent) >= 4.5 ? [255, 255, 255] : [12, 18, 14];
+  return { bg, bg2, glow1, glow2, glow3, accent, accent2, onAccent, text, muted };
+}
 export function derivePalette({ dom, sec, avgL = 0.4 }) {
   const [dh, ds] = dom;
   const sh = sec ? sec[0] : (dh + 0.09) % 1, ss = sec ? sec[1] : ds;
@@ -76,7 +91,11 @@ export function derivePalette({ dom, sec, avgL = 0.4 }) {
   const onAccent = contrast(dark, accent) >= contrast([255, 255, 255], accent) ? dark : [255, 255, 255];
   return { bg, bg2, glow1, glow2, glow3, accent, accent2, onAccent, text: TEXT, muted };
 }
-export const DEFAULT_PALETTE = derivePalette({ dom: [160 / 360, 0.6, 0.4], sec: [38 / 360, 0.7, 0.5], avgL: 0.4 });
+const DEFAULT_STATS = { dom: [160 / 360, 0.6, 0.4], sec: [38 / 360, 0.7, 0.5], avgL: 0.4 };
+export const DEFAULTS = { night: derivePalette(DEFAULT_STATS), day: derivePaletteDay(DEFAULT_STATS) };
+export const DEFAULT_PALETTE = DEFAULTS.night;
+/** Paleta para un análisis de foto y un tema ('day' | 'night'). */
+export const paletteFor = (stats, theme = 'night') => (stats ? (theme === 'day' ? derivePaletteDay(stats) : derivePalette(stats)) : DEFAULTS[theme] ?? DEFAULTS.night);
 export const mixPalettes = (a, b, t) => Object.fromEntries(Object.keys(b).map((k) => [k, mix(a[k], b[k], t)]));
 
 const REMAP = { glow1: 'glow-1', glow2: 'glow-2', glow3: 'glow-3', accent2: 'accent-2', onAccent: 'on-accent', bg2: 'bg-2' };
@@ -99,9 +118,9 @@ const loadVideoFrame = (url) => new Promise((res, rej) => {
   v.onseeked = () => done(res, v); v.onerror = () => done(rej, new Error('video')); v.src = url;
 });
 
-/** Paleta de { url, type }. Si no se puede leer (CORS, red) devuelve la predeterminada. */
-export function getPalette(ref) {
-  if (!ref?.url) return Promise.resolve(DEFAULT_PALETTE);
+/** Análisis cromático de { url, type } (se cachea por URL; el tema solo cambia la derivación). null si no se puede leer. */
+export function getStats(ref) {
+  if (!ref?.url) return Promise.resolve(null);
   if (cache.has(ref.url)) return cache.get(ref.url);
   const task = (async () => {
     const src = await withTimeout(ref.type === 'video' ? loadVideoFrame(ref.url) : loadImage(ref.url), 9000);
@@ -109,9 +128,11 @@ export function getPalette(ref) {
     const ctx = c.getContext('2d', { willReadFrequently: true });
     const w = src.naturalWidth || src.videoWidth || SIZE, h = src.naturalHeight || src.videoHeight || SIZE, s = Math.max(SIZE / w, SIZE / h);
     ctx.drawImage(src, (SIZE - w * s) / 2, (SIZE - h * s) / 2, w * s, h * s);
-    const a = analyze(ctx.getImageData(0, 0, SIZE, SIZE).data);
-    return a ? derivePalette(a) : DEFAULT_PALETTE;
-  })().catch(() => { cache.delete(ref.url); return DEFAULT_PALETTE; });
+    return analyze(ctx.getImageData(0, 0, SIZE, SIZE).data);
+  })().catch(() => { cache.delete(ref.url); return null; });
   cache.set(ref.url, task);
   return task;
 }
+
+/** Paleta de { url, type } para un tema. Si no se puede leer (CORS, red) devuelve la predeterminada del tema. */
+export const getPalette = async (ref, theme = 'night') => paletteFor(await getStats(ref), theme);

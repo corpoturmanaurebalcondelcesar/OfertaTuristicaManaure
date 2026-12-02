@@ -48,11 +48,11 @@ function BotMsg({ m, onPick, onAsk, onRetry, reduce }) {
     <div className="flex items-start gap-2.5">
       <span className="bg-accent grid h-8 w-8 shrink-0 place-items-center rounded-full" aria-hidden="true"><Sparkles size={15} /></span>
       <div className="min-w-0 flex-1 space-y-2">
-        {m.text && <p className="max-w-[95%] rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[15px] leading-relaxed t-main" style={{ background: 'rgb(255 255 255 / .08)' }}>{m.text}</p>}
+        {m.text && <p className="max-w-[95%] rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[15px] leading-relaxed t-main" style={{ background: 'rgb(var(--amb-text-rgb) / .08)' }}>{m.text}</p>}
         {m.warn && (
           <p className="flex flex-wrap items-center gap-2 rounded-2xl px-3.5 py-2 text-sm t-muted" style={{ background: 'rgb(217 160 67 / .1)' }}>
             <AlertTriangle size={15} className="t-accent" aria-hidden="true" />{m.warn}
-            <button type="button" onClick={onRetry} className="ring-focus inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold t-main" style={{ background: 'rgb(255 255 255 / .1)' }}><RefreshCw size={12} aria-hidden="true" />Reintentar</button>
+            <button type="button" onClick={onRetry} className="ring-focus inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold t-main" style={{ background: 'rgb(var(--amb-text-rgb) / .1)' }}><RefreshCw size={12} aria-hidden="true" />Reintentar</button>
           </p>
         )}
         {shown?.length > 0 && (
@@ -148,7 +148,7 @@ export default function BuscadorDTI({ onPick }) {
             className="glass-strong relative flex h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[1.75rem] sm:h-[min(82dvh,720px)] sm:rounded-[1.75rem]"
             style={{ boxShadow: '0 40px 120px -30px rgb(0 0 0 / .8), 0 0 0 1px rgb(var(--amb-accent-rgb) / .25)', ...(vvh ? { height: Math.min(vvh * 0.94, window.innerHeight * 0.88), marginBottom: Math.max(0, window.innerHeight - vvh - (window.visualViewport?.offsetTop ?? 0)) } : null) }}
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 30, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduce ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.98 }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}>
-            <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
+            <header className="flex items-center gap-3 border-b border-[rgb(var(--amb-text-rgb)/0.1)] px-4 py-3 sm:px-5">
               <span className="bg-accent grid h-10 w-10 shrink-0 place-items-center rounded-full" aria-hidden="true"><Sparkles size={18} /></span>
               <div className="min-w-0 flex-1">
                 <p className="font-display text-xl font-bold leading-none t-main">Guía DTI Manaure</p>
@@ -172,15 +172,15 @@ export default function BuscadorDTI({ onPick }) {
               {typing && (
                 <div className="flex items-center gap-2.5" role="status" aria-label="El asistente está escribiendo">
                   <span className="bg-accent grid h-8 w-8 place-items-center rounded-full" aria-hidden="true"><Sparkles size={15} /></span>
-                  <span className="flex gap-1 rounded-2xl rounded-tl-md px-4 py-3.5" style={{ background: 'rgb(255 255 255 / .08)' }}>
-                    {[0, 1, 2].map((i) => <motion.span key={i} className="h-2 w-2 rounded-full bg-white/70" animate={reduce ? undefined : { y: [0, -4, 0], opacity: [0.4, 1, 0.4] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} />)}
+                  <span className="flex gap-1 rounded-2xl rounded-tl-md px-4 py-3.5" style={{ background: 'rgb(var(--amb-text-rgb) / .08)' }}>
+                    {[0, 1, 2].map((i) => <motion.span key={i} className="h-2 w-2 rounded-full bg-[rgb(var(--amb-text-rgb)/0.7)]" animate={reduce ? undefined : { y: [0, -4, 0], opacity: [0.4, 1, 0.4] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} />)}
                   </span>
                   {syncing && <span className="text-xs t-muted">Leyendo la hoja…</span>}
                 </div>
               )}
             </div>
 
-            <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="flex items-center gap-2 border-t border-white/10 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">
+            <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="flex items-center gap-2 border-t border-[rgb(var(--amb-text-rgb)/0.1)] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">
               <label htmlFor="dti-ask" className="sr-only">Escribe tu pregunta</label>
               <input id="dti-ask" ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej.: ¿dónde puedo volar en parapente?" autoComplete="off" enterKeyHint="send"
                 className="min-h-[46px] min-w-0 flex-1 rounded-full px-4 text-base t-main outline-none placeholder:text-[rgb(var(--amb-muted-rgb))]" style={{ background: 'rgb(var(--amb-bg-rgb) / .7)', boxShadow: 'inset 0 0 0 1px rgb(var(--amb-accent-rgb) / .3)' }} />

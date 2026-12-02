@@ -1,6 +1,7 @@
 // Hook central del DTI: única fuente de verdad (Google Sheet → caché SWR → respaldo local).
 import { useMemo } from 'react';
 import { refreshCatalog, useCatalog } from '../lib/sheets';
+import useOnline from './useOnline';
 
 /** Indicadores públicos calculados desde la hoja. */
 export function dtiStats(operators) {
@@ -11,11 +12,15 @@ export function dtiStats(operators) {
 }
 
 /**
- * { operators: OperatorDTI[], items, bySection, hero, stats, origin: 'hoja'|'cache'|'respaldo', loading, error, updatedAt, refresh }
+ * { operators: OperatorDTI[], items, bySection, hero, stats, origin: 'hoja'|'cache'|'respaldo', loading, error, updatedAt, refresh,
+ *   offline: boolean, source: 'vivo'|'guardado'|'respaldo' }
+ * Offline-first: nunca bloquea; sin red sirve la última copia guardada o el respaldo incluido en la app.
  * OperatorDTI: { id, title, tipo, category, location, vinculo, capMax, coords, zona, vocacion, cats[], links{whatsapp,instagram,bookingOrWeb,otros[]}, productos[], cover, files }
  */
 export default function useDTIData() {
   const c = useCatalog();
+  const online = useOnline();
   const stats = useMemo(() => dtiStats(c.operators), [c.operators]);
-  return useMemo(() => ({ ...c, stats, refresh: refreshCatalog }), [c, stats]);
+  const source = c.origin === 'hoja' && online ? 'vivo' : c.origin === 'respaldo' ? 'respaldo' : 'guardado';
+  return useMemo(() => ({ ...c, stats, offline: !online, source, refresh: refreshCatalog }), [c, stats, online, source]);
 }

@@ -21,6 +21,8 @@ const FILES = manifest.map(({ p, t }) => {
 });
 const FOLDER_KEYS = [...new Set(FILES.map((f) => f.fk).filter(Boolean))];
 const pub = (f) => ({ url: f.url, type: f.type, name: stemOf(f.file), path: f.path, folder: f.folder });
+/** URLs de todos los audios locales (cantos) para precalentar la caché offline. */
+export const audioUrls = () => FILES.filter((f) => f.type === 'audio').map((f) => f.url);
 export const allFolders = () => [...new Set(FILES.map((f) => f.folder).filter(Boolean))];
 
 export const unsplash = (id, w = 1200) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=75`;

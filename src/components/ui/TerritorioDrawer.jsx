@@ -28,17 +28,17 @@ export default function TerritorioDrawer({ op, onClose, onGallery, placement = '
       <div aria-hidden="true" onPointerDown={(e) => { if (e.timeStamp - openedAt.current > 350) onClose(); }} className={`fixed inset-0 z-[68] bg-black/45 transition-opacity duration-300 md:hidden ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`} />
       <aside ref={panel} role="dialog" aria-modal="false" aria-label={op ? `Ficha de ${op.title}` : 'Ficha del oferente'} data-open={open} inert={open ? undefined : ''}
         className={`dti-panel fixed inset-x-0 bottom-0 z-[70] flex max-h-[72dvh] flex-col rounded-t-[1.75rem] md:left-auto md:max-h-none md:w-[420px] md:rounded-none md:rounded-l-[1.75rem] ${pos} ${open ? 'translate-y-0 md:translate-x-0' : 'translate-y-full md:translate-y-0 md:translate-x-full'}`}
-        style={{ background: 'rgb(16 38 26 / .97)', boxShadow: '0 -20px 60px -20px rgb(0 0 0 / .7)', borderTop: '1px solid rgb(245 242 233 / .12)' }}>
+        style={{ background: 'rgb(var(--amb-bg-2-rgb) / .97)', boxShadow: '0 -20px 60px -20px rgb(0 0 0 / .7)', borderTop: '1px solid rgb(var(--amb-text-rgb) / .12)' }}>
         {op && (
           <>
             <div className="shrink-0 touch-none px-5 pt-2 md:pt-4" onPointerDown={ds} onPointerMove={dm} onPointerUp={de} onPointerCancel={de}>
-              <span className="mx-auto mb-2 block h-1.5 w-12 rounded-full bg-white/30 md:hidden" aria-hidden="true" />
+              <span className="mx-auto mb-2 block h-1.5 w-12 rounded-full bg-[rgb(var(--amb-text-rgb)/0.3)] md:hidden" aria-hidden="true" />
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `${v.color}26`, color: v.color === '#f5f2e9' ? '#f5f2e9' : v.color }}><span aria-hidden="true">{v.emoji}</span>{v.label}</p>
                   <h3 className="mt-2 font-display text-[1.9rem] font-bold leading-[1.05] t-main">{op.title}</h3>
                 </div>
-                <button ref={closeRef} type="button" onClick={onClose} aria-label="Cerrar ficha" className="ring-focus tap grid shrink-0 place-items-center rounded-full t-main" style={{ background: 'rgb(245 242 233 / .1)' }}><X size={20} aria-hidden="true" /></button>
+                <button ref={closeRef} type="button" onClick={onClose} aria-label="Cerrar ficha" className="ring-focus tap grid shrink-0 place-items-center rounded-full t-main" style={{ background: 'rgb(var(--amb-text-rgb) / .1)' }}><X size={20} aria-hidden="true" /></button>
               </div>
             </div>
             <div className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-4 pt-3">
@@ -61,7 +61,7 @@ export default function TerritorioDrawer({ op, onClose, onGallery, placement = '
                   <h4 className="hud-label t-accent">Experiencias · {op.productos.length}</h4>
                   <ul className="mt-2 space-y-2.5">
                     {op.productos.map((p) => (
-                      <li key={p.id} className="rounded-2xl p-4" style={{ background: 'rgb(245 242 233 / .06)', boxShadow: 'inset 0 0 0 1px rgb(245 242 233 / .08)' }}>
+                      <li key={p.id} className="rounded-2xl p-4" style={{ background: 'rgb(var(--amb-text-rgb) / .06)', boxShadow: 'inset 0 0 0 1px rgb(var(--amb-text-rgb) / .08)' }}>
                         <div className="flex items-start justify-between gap-3">
                           <p className="font-display text-lg font-bold leading-snug t-main">{p.nombre}</p>
                           <p className="shrink-0 text-right text-sm font-semibold t-accent">{p.tarifa}{p.unidad && p.precio ? <span className="block text-[11px] font-normal t-muted">por {p.unidad}</span> : null}</p>
@@ -83,11 +83,11 @@ export default function TerritorioDrawer({ op, onClose, onGallery, placement = '
               )}
               {op.links?.otros?.length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  {op.links.otros.map(safeHref).filter(Boolean).map((u) => { const [, I, lb] = OTROS.find(([rx]) => rx.test(u)) ?? [null, ExternalLink, 'Red social']; return <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="ring-focus tap inline-flex items-center gap-1.5 rounded-full px-3.5 text-sm t-main" style={{ background: 'rgb(245 242 233 / .08)' }}><I width={15} height={15} />{lb}</a>; })}
+                  {op.links.otros.map(safeHref).filter(Boolean).map((u) => { const [, I, lb] = OTROS.find(([rx]) => rx.test(u)) ?? [null, ExternalLink, 'Red social']; return <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="ring-focus tap inline-flex items-center gap-1.5 rounded-full px-3.5 text-sm t-main" style={{ background: 'rgb(var(--amb-text-rgb) / .08)' }}><I width={15} height={15} />{lb}</a>; })}
                 </div>
               )}
             </div>
-            <CanalesDTI op={op} className="pb-safe shrink-0 border-t border-white/10 px-5 pt-3" />
+            <CanalesDTI op={op} className="pb-safe shrink-0 border-t border-[rgb(var(--amb-text-rgb)/0.1)] px-5 pt-3" />
           </>
         )}
       </aside>

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight, Clock, Search, Users } from 'lucide-react';
 import useDTIData from '../../hooks/useDTIData';
 import SmartImg from '../ui/SmartImg';
@@ -48,18 +47,18 @@ export default function ProductosOfrecidos() {
         </nav>
       </div>
 
-      {loading && !productos.length ? <div className="mt-6 h-64 animate-pulse rounded-3xl bg-white/[.06]" aria-busy="true" /> : (
+      {loading && !productos.length ? <div className="mt-6 h-64 animate-pulse rounded-3xl bg-[rgb(var(--amb-text-rgb)/0.06)]" aria-busy="true" /> : (
         <div className="glass mt-6 overflow-hidden rounded-3xl">
-          <div className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_9.5rem_9.5rem] gap-4 border-b border-white/10 px-5 py-3 text-xs font-semibold uppercase tracking-wider t-muted lg:grid">
+          <div className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_9.5rem_9.5rem] gap-4 border-b border-[rgb(var(--amb-text-rgb)/0.1)] px-5 py-3 text-xs font-semibold uppercase tracking-wider t-muted lg:grid">
             <span>Producto</span><span>Duración · cupos</span><span className="text-right">Tarifa</span><span />
           </div>
-          <motion.ul layout className="divide-y divide-white/10">
-            <AnimatePresence initial={false}>
-              {shown.map((p, i) => {
+          <ul className="divide-y divide-[rgb(var(--amb-text-rgb)/0.1)]">
+            
+              {shown.map((p) => {
                 const wa = waProducto(p);
                 return (
-                  <motion.li key={p.uid} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, delay: Math.min(i, 8) * 0.02 }}
-                    className="grid gap-3 px-4 py-4 transition-colors hover:bg-white/[.03] sm:px-5 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_9.5rem_9.5rem] lg:items-center lg:gap-4">
+                  <li key={p.uid}
+                    className="grid gap-3 px-4 py-4 transition-colors hover:bg-[rgb(var(--amb-text-rgb)/0.03)] sm:px-5 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_9.5rem_9.5rem] lg:items-center lg:gap-4">
                     <button type="button" onClick={() => p.opId && setSel(p.opId)} disabled={!p.opId} className="ring-focus flex min-w-0 items-start gap-3 rounded-xl text-left">
                       <SmartImg media={p.cover} fallback={{ title: `${p.nombre} ${p.categoria}`, id: p.uid }} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
                       <span className="min-w-0">
@@ -79,11 +78,11 @@ export default function ProductosOfrecidos() {
                       {wa && <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`Consultar ${p.nombre} por WhatsApp`} className="ring-focus tap inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-white sm:flex-none" style={{ background: 'var(--dti-wa)' }}><WhatsApp width={16} height={16} />Consultar</a>}
                       {p.opId && <button type="button" onClick={() => setSel(p.opId)} aria-label={`Ver operador ${p.operador}`} className="glass-chip ring-focus tap grid place-items-center rounded-full t-main"><ChevronRight size={18} aria-hidden="true" /></button>}
                     </div>
-                  </motion.li>
+                  </li>
                 );
               })}
-            </AnimatePresence>
-          </motion.ul>
+            
+          </ul>
           {!list.length && <p className="p-6 t-muted">Sin productos para este filtro.</p>}
         </div>
       )}

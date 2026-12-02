@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Search, X } from 'lucide-react';
+import { Menu, Moon, Search, Sun, SunMoon, X } from 'lucide-react';
+import useTheme from '../../hooks/useTheme';
+import { cycleTheme } from '../../lib/theme';
 import { openSearch } from '../ui/BuscadorDTI';
 import useDTIData from '../../hooks/useDTIData';
 
@@ -14,6 +16,23 @@ export const NAV = [
   ['magia', 'LugaresRealismoMagico', 'Realismo mágico'],
 ];
 export const navLinks = (bySection) => NAV.filter(([, sec]) => !sec || bySection[sec]?.length);
+
+const THEME_UI = {
+  auto: [SunMoon, 'Tema automático (día de 6:00 a 18:00). Cambiar a día'],
+  day: [Sun, 'Tema día. Cambiar a noche'],
+  night: [Moon, 'Tema noche. Cambiar a automático'],
+};
+/** Ciclo día/noche: automático → día → noche. */
+function ThemeButton() {
+  const { pref, theme } = useTheme();
+  const [Icon, label] = THEME_UI[pref] ?? THEME_UI.auto;
+  return (
+    <button type="button" onClick={cycleTheme} aria-label={label} title={`${label} · ahora: ${theme === 'day' ? 'día' : 'noche'}`}
+      className="ring-focus tap grid shrink-0 place-items-center rounded-full t-main transition hover:brightness-125" style={{ background: 'rgb(var(--amb-text-rgb) / .08)', boxShadow: 'inset 0 0 0 1px rgb(var(--amb-text-rgb) / .12)' }}>
+      <Icon size={18} aria-hidden="true" />
+    </button>
+  );
+}
 
 export default function Navbar() {
   const { bySection, stats } = useDTIData();
@@ -46,24 +65,25 @@ export default function Navbar() {
           ))}
         </ul>
         <button type="button" onClick={() => { setOpen(false); openSearch(); }} aria-label="Buscar experiencias, lugares y oferentes (asistente turístico)" aria-keyshortcuts="Control+K Meta+K"
-          className="ring-focus tap ml-auto inline-flex shrink-0 items-center gap-2 rounded-full px-3 text-sm t-muted transition hover:brightness-150 lg:ml-2 lg:pr-2" style={{ background: 'rgb(245 242 233 / .08)', boxShadow: 'inset 0 0 0 1px rgb(245 242 233 / .12)' }}>
+          className="ring-focus tap ml-auto inline-flex shrink-0 items-center gap-2 rounded-full px-3 text-sm t-muted transition hover:brightness-150 lg:ml-2 lg:pr-2" style={{ background: 'rgb(var(--amb-text-rgb) / .08)', boxShadow: 'inset 0 0 0 1px rgb(var(--amb-text-rgb) / .12)' }}>
           <Search size={18} className="t-main" aria-hidden="true" /><span className="hidden 2xl:inline">Asistente</span>
-          <kbd className="hidden rounded-md border border-white/15 px-1.5 font-mono text-[10px] 2xl:inline">Ctrl K</kbd>
+          <kbd className="hidden rounded-md border border-[rgb(var(--amb-text-rgb)/0.15)] px-1.5 font-mono text-[10px] 2xl:inline">Ctrl K</kbd>
         </button>
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="menu-movil" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} className="ring-focus tap grid place-items-center rounded-full t-main lg:hidden" style={{ background: 'rgb(245 242 233 / .1)' }}>
+        <ThemeButton />
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="menu-movil" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} className="ring-focus tap grid place-items-center rounded-full t-main lg:hidden" style={{ background: 'rgb(var(--amb-text-rgb) / .1)' }}>
           {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
         </button>
       </nav>
       <AnimatePresence>
         {open && (
-          <motion.div id="menu-movil" data-lenis-prevent initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ duration: 0.2 }}
+          <motion.div id="menu-movil" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ duration: 0.2 }}
             className="glass-strong mx-auto mt-2 max-h-[calc(100dvh-6.5rem)] max-w-7xl overflow-y-auto overscroll-contain rounded-3xl p-2 lg:hidden">
             <ul>
               {links.map(([id, , label]) => (
                 <li key={id}><a href={`#${id}`} onClick={() => setOpen(false)} aria-current={active === id ? 'true' : undefined} className={`ring-focus flex min-h-[48px] items-center rounded-2xl px-4 text-base font-medium ${active === id ? 't-main' : 't-muted'}`} style={active === id ? { background: 'rgb(var(--amb-accent-rgb) / .16)' } : undefined}>{label}</a></li>
               ))}
             </ul>
-            <p className="border-t border-white/10 px-4 pb-1 pt-3 text-sm t-muted">{stats.oferentes} oferentes · {stats.experiencias} experiencias</p>
+            <p className="border-t border-[rgb(var(--amb-text-rgb)/0.1)] px-4 pb-1 pt-3 text-sm t-muted">{stats.oferentes} oferentes · {stats.experiencias} experiencias</p>
           </motion.div>
         )}
       </AnimatePresence>

@@ -10,6 +10,7 @@ import SmartImg from '../ui/SmartImg';
 import SheetStatus from '../ui/SheetStatus';
 import { PRIORITY, useAmbientClaim } from '../../hooks/useAmbientPalette';
 import { scrollToEl } from '../../lib/smoothScroll';
+import { subscribeTheme } from '../../lib/theme';
 
 const mq = (q) => typeof window !== 'undefined' && window.matchMedia?.(q).matches;
 function useMedia(q) {
@@ -50,7 +51,7 @@ export default function Aves({ onOpen }) {
         reduced: !!reduce, isMobile: mq('(max-width: 767px)') || mq('(pointer: coarse)'), coarse: mq('(pointer: coarse)'), font: getComputedStyle(document.body).fontFamily,
         onHover: (id, x, y) => setTip(id ? { id, x, y } : null), onPick: (id) => cb.current.pick(id),
       });
-      api.current = s; setReady(true);
+      api.current = s; s.syncTheme(); setReady(true);
     } catch (e) { console.warn('[Aves] WebGL no disponible', e); setFailed(true); }
     return () => { s?.dispose(); api.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,6 +60,7 @@ export default function Aves({ onOpen }) {
   const sig = aves.map((a) => `${a.id}:${a.piso}:${a.alt?.min ?? ''}:${a.uicn}:${a.cover?.url ?? ''}`).join('|');
   useEffect(() => { if (ready) api.current?.setBirds(aves); }, [ready, sig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api.current?.setReduced(!!reduce); }, [reduce]);
+  useEffect(() => subscribeTheme(() => setTimeout(() => api.current?.syncTheme(), 950)), []); // bruma acorde al tema tras la transición de paleta
   useEffect(() => { api.current?.setAutoRotate(auto && !reduce); }, [auto, reduce]);
   useEffect(() => { if (sel && !aves.some((a) => a.id === sel)) setSel(null); }, [aves, sel]); // especie retirada de la hoja
 
@@ -204,7 +206,7 @@ export default function Aves({ onOpen }) {
 
           {/* Sin WebGL: lista accesible equivalente */}
           {failed && (
-            <ul className="absolute inset-0 grid auto-rows-min gap-2 overflow-y-auto p-4 sm:grid-cols-2 lg:grid-cols-3" data-lenis-prevent="">
+            <ul className="absolute inset-0 grid auto-rows-min gap-2 overflow-y-auto p-4 sm:grid-cols-2 lg:grid-cols-3">
               {visibles.map((a) => (
                 <li key={a.id}>
                   <button type="button" onClick={() => setSel(a.id)} className="glass-chip ring-focus flex w-full items-center gap-3 rounded-2xl p-2 text-left">

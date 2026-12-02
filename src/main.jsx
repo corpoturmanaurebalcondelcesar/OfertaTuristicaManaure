@@ -1,6 +1,20 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+// Fuentes alojadas en la app (subconjunto latino): funcionan sin internet y entran al precache del Service Worker
+import '@fontsource/instrument-sans/latin-400.css';
+import '@fontsource/instrument-sans/latin-500.css';
+import '@fontsource/instrument-sans/latin-600.css';
+import '@fontsource/cormorant-garamond/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-600.css';
+import '@fontsource/cormorant-garamond/latin-700.css';
+import '@fontsource/cormorant-garamond/latin-500-italic.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import '@fontsource/kaushan-script/latin-400.css';
 import './index.css';
+import { initTheme } from './lib/theme';
+
+initTheme(); // tema día/noche antes del primer render (sin destello)
 import { initPWA } from './lib/pwa';
 
 initPWA(); // antes de React: no perder `beforeinstallprompt`

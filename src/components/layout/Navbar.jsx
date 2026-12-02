@@ -30,7 +30,7 @@ export default function Navbar() {
   }, [links.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!open) return; const k = (e) => e.key === 'Escape' && setOpen(false); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [open]);
   return (
-    <header className="fixed inset-x-0 top-0 z-40 px-3 sm:px-6" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
+    <header className="fixed inset-x-0 top-0 z-40 px-3 sm:px-6" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))', viewTransitionName: 'dti-nav' }}>
       <nav aria-label="Principal" className={`${scrolled || open ? 'glass-strong' : 'glass'} mx-auto flex max-w-7xl items-center gap-3 rounded-full py-1.5 pl-5 pr-1.5 transition-all duration-500`}>
         <a href="#inicio" className="ring-focus flex shrink-0 flex-col leading-none" aria-label="Manaure, inicio" onClick={() => setOpen(false)}>
           <span className="font-display text-xl font-bold t-main">Manaure</span>
@@ -57,7 +57,7 @@ export default function Navbar() {
       </nav>
       <AnimatePresence>
         {open && (
-          <motion.div id="menu-movil" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ duration: 0.2 }}
+          <motion.div id="menu-movil" data-lenis-prevent initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ duration: 0.2 }}
             className="glass-strong mx-auto mt-2 max-h-[calc(100dvh-6.5rem)] max-w-7xl overflow-y-auto overscroll-contain rounded-3xl p-2 lg:hidden">
             <ul>
               {links.map(([id, , label]) => (

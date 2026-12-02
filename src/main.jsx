@@ -1,6 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
+import { initPWA } from './lib/pwa';
+
+initPWA(); // antes de React: no perder `beforeinstallprompt`
 
 const el = document.getElementById('root');
 // Si algo falla al cargar (importaciones, JS, CSS) se muestra aquí en vez de dejar la página en blanco.

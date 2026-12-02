@@ -9,6 +9,8 @@ import IndicadoresDTI from '../ui/IndicadoresDTI';
 import CanalesDTI from '../ui/CanalesDTI';
 import SmartImg from '../ui/SmartImg';
 import SheetStatus from '../ui/SheetStatus';
+import { scrollToEl } from '../../lib/smoothScroll';
+import { morph } from '../../lib/viewTransitions';
 import { PRIORITY, useAmbientClaim } from '../../hooks/useAmbientPalette';
 
 const mq = (q) => typeof window !== 'undefined' && window.matchMedia?.(q).matches;
@@ -37,7 +39,7 @@ function OperatorCard({ op, onSelect }) {
   return (
     <li className="glass flex flex-col overflow-hidden rounded-3xl">
       <button type="button" onClick={() => onSelect(op.id)} className="ring-focus flex gap-3 p-3 text-left">
-        <SmartImg media={op.cover} fallback={op} alt="" className="h-24 w-24 shrink-0 rounded-2xl object-cover sm:h-28 sm:w-28" />
+        <span data-vt={`tl:${op.id}`} className="block h-24 w-24 shrink-0 overflow-hidden rounded-2xl sm:h-28 sm:w-28"><SmartImg media={op.cover} fallback={op} alt="" className="h-full w-full object-cover" /></span>
         <span className="min-w-0 flex-1 py-0.5">
           <span className="text-xs font-semibold" style={{ color: v.color }}><span aria-hidden="true">{v.emoji} </span>{v.label}</span>
           <span className="mt-0.5 block font-display text-xl font-bold leading-tight t-main">{op.title}</span>
@@ -106,17 +108,17 @@ export default function TerritorioDTI({ onOpen }) {
   useEffect(() => {
     const f = (e) => {
       const id = e.detail; setCat('all'); setZone('all'); setSel(id); setTouched(true);
-      section.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+      scrollToEl(section.current);
       if (view === 'mapa' && api.current) { setStarted(true); setTimeout(() => api.current?.focusNode(id), reduce ? 0 : 600); }
     };
     window.addEventListener('dti:select', f); return () => window.removeEventListener('dti:select', f);
   }, [view, reduce]);
   // "Directorio" desde el Hero
-  useEffect(() => { const f = (e) => { setView(e.detail === 'lista' ? 'lista' : 'mapa'); section.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }; window.addEventListener('dti:view', f); return () => window.removeEventListener('dti:view', f); }, [reduce]);
+  useEffect(() => { const f = (e) => { setView(e.detail === 'lista' ? 'lista' : 'mapa'); scrollToEl(section.current); }; window.addEventListener('dti:view', f); return () => window.removeEventListener('dti:view', f); }, [reduce]);
 
   const start = () => { setStarted(true); api.current?.intro(); };
   const close = useCallback(() => { setSel(null); if (view === 'mapa') { const ids = visibleOps.map((o) => o.id); (cat !== 'all' || zone !== 'all') ? api.current?.frameNodes(ids) : api.current?.home(); } }, [view, visibleOps, cat, zone]);
-  const selectFromList = (id) => setSel(id);
+  const selectFromList = (id) => morph(() => setSel(id), { from: `[data-vt="tl:${CSS.escape(id)}"]` });
   const tipOp = tip && operators.find((o) => o.id === tip.id);
   const ctl = 'glass-chip ring-focus tap grid place-items-center rounded-full t-main transition hover:brightness-125';
   const placement = !isMobile && view === 'mapa' && !explore ? 'absolute' : 'fixed';
@@ -207,7 +209,7 @@ export default function TerritorioDTI({ onOpen }) {
             {visibleOps.length ? (
               <ul className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{visibleOps.map((op) => <OperatorCard key={op.id} op={op} onSelect={selectFromList} />)}</ul>
             ) : <p className="mt-6 t-muted">No hay oferentes en esta combinación de zona y categoría.</p>}
-            <TerritorioDrawer op={selOp} onClose={() => setSel(null)} onGallery={onOpen} placement="fixed" />
+            <TerritorioDrawer op={selOp} onClose={() => morph(() => setSel(null), { to: selOp && `[data-vt="tl:${CSS.escape(selOp.id)}"]` })} onGallery={onOpen} placement="fixed" />
           </div>
         )}
       </div>

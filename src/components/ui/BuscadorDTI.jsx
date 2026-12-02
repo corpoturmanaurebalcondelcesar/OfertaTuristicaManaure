@@ -6,6 +6,7 @@ import useDTIData from '../../hooks/useDTIData';
 import { INTENTS, QUICK, buildIndex, detectIntent, productoItem, search } from '../../lib/search';
 import { SECTIONS } from '../../data/sections';
 import { VOCATION } from '../../lib/zonas';
+import { scrollToEl } from '../../lib/smoothScroll';
 
 export const openSearch = (q = '') => window.dispatchEvent(new CustomEvent('dti:search', { detail: q }));
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -132,7 +133,7 @@ export default function BuscadorDTI({ onPick }) {
   const close = () => setOpen(false);
   const pick = (r) => {
     close();
-    const go = () => (r.kind === 'producto' ? (r.opId ? window.dispatchEvent(new CustomEvent('dti:select', { detail: r.opId })) : document.getElementById('productos')?.scrollIntoView({ behavior: 'smooth' })) : onPick?.(r));
+    const go = () => (r.kind === 'producto' ? (r.opId ? window.dispatchEvent(new CustomEvent('dti:select', { detail: r.opId })) : scrollToEl(document.getElementById('productos'))) : onPick?.(r));
     setTimeout(go, reduce ? 0 : 200);
   };
   const reset = () => { clearTimeout(pending.current); setTyping(false); setMsgs([WELCOME]); input.current?.focus(); };

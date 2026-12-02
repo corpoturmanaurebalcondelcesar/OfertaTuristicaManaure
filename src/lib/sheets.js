@@ -23,7 +23,9 @@ const TABS = {
   catalogo: { names: [E.VITE_TAB_CATALOGO || 'Catalogo', 'Catálogo', 'CatalogoWeb', 'Contenido'], gid: E.VITE_GID_CATALOGO ?? '', url: E.VITE_URL_CATALOGO, rx: (h) => /(^|\s)seccion(\s|$)/.test(h) && /(^|\s)(titulo|nombre)(\s|$)/.test(h) && !/id_operador|nombre_del_establecimiento|nombre_producto/.test(h) },
   precios: { names: [E.VITE_TAB_PRECIOS || 'Precios'], gid: E.VITE_GID_PRECIOS ?? '', url: E.VITE_URL_PRECIOS, rx: /id_precio|preciounitario|precio_unitario/ },
 };
-const gviz = (q) => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&${q}&_=${Date.now()}`;
+// URL estable (sin parámetro anticaché): la frescura la garantizan `cache: 'no-store'` y la estrategia NetworkFirst del Service Worker,
+// y así la última respuesta guardada sirve como respaldo sin señal.
+const gviz = (q) => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&${q}`;
 
 async function fetchCSV(url, rx) {
   const ac = new AbortController(), to = setTimeout(() => ac.abort(), TIMEOUT);
@@ -95,14 +97,17 @@ async function loadOnce() {
     console.warn('[sheets] Oferentes no disponible; se usa caché/respaldo:', o.reason);
     return set({ loading: false, error: String(o.reason?.message ?? o.reason) });
   }
+  // Sin red, la respuesta viene de la caché del Service Worker: se marca como 'cache' y se conserva la fecha original
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const meta = offline ? { origin: 'cache', updatedAt: snap.updatedAt || Date.now() } : { origin: 'hoja', updatedAt: Date.now() };
   const sig = JSON.stringify([o.value, p.value, pr.value, cm.value]);
-  if (sig === lastSig) return set({ loading: false, error: '', updatedAt: Date.now(), origin: 'hoja' }); // sin cambios: no recalcula
+  if (sig === lastSig) return set({ loading: false, error: '', ...meta }); // sin cambios: no recalcula
   lastSig = sig;
   const remote = buildCatalog(o.value, p.status === 'fulfilled' ? p.value : [], pr.status === 'fulfilled' ? pr.value : []);
   if (!remote.length) return set({ loading: false, error: 'La hoja no devolvió oferentes activos' });
   content = cm.status === 'fulfilled' ? buildContent(cm.value) : [];
-  writeCache(remote, content);
-  set({ origin: 'hoja', loading: false, updatedAt: Date.now(), error: p.status === 'rejected' ? 'ProductosOfrecidos no disponible' : '' }, remote);
+  if (!offline) writeCache(remote, content);
+  set({ ...meta, loading: false, error: p.status === 'rejected' ? 'ProductosOfrecidos no disponible' : '' }, remote);
 }
 function start() {
   if (started || typeof window === 'undefined') return;

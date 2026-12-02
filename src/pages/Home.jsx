@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import HeroManaure from '../components/sections/HeroManaure';
@@ -12,6 +12,10 @@ import OperadoresTuristicos from '../components/sections/OperadoresTuristicos';
 import ProductosOfrecidos from '../components/sections/ProductosOfrecidos';
 import BuscadorDTI from '../components/ui/BuscadorDTI';
 import { NAV } from '../components/layout/Navbar';
+import AltimetroVivo from '../components/ui/AltimetroVivo';
+import InstalarApp from '../components/ui/InstalarApp';
+import { scrollToEl, startSmoothScroll } from '../lib/smoothScroll';
+import { morph } from '../lib/viewTransitions';
 
 const TerritorioDTI = lazy(() => import('../components/sections/TerritorioDTI')); // three + gsap se cargan aparte (FCP rápido en 3G/4G)
 
@@ -34,7 +38,11 @@ const ANCHOR = Object.fromEntries(NAV.filter(([, sec]) => sec).map(([id, sec]) =
 
 export default function Home() {
   const [sel, setSel] = useState(null);
-  const close = useCallback(() => setSel(null), []);
+  const selRef = useRef(null); selRef.current = sel;
+  useEffect(() => startSmoothScroll(), []);
+  // Abrir/cerrar la galería con View Transition: la foto de la tarjeta "vuela" al modal y regresa
+  const open = useCallback((item) => morph(() => setSel(item), { from: item && `[data-vt="${CSS.escape(item.id)}"]` }), []);
+  const close = useCallback(() => { const cur = selRef.current; morph(() => setSel(null), { to: cur && `[data-vt="${CSS.escape(cur.id)}"]` }); }, []);
   // Resultado del buscador: oferente → su ficha en el mapa (WhatsApp/Instagram); resto → sección + tarjeta resaltada + galería.
   const fromSearch = useCallback((item) => {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -42,10 +50,10 @@ export default function Home() {
     if (item.kind === 'oferente') { window.dispatchEvent(new CustomEvent('dti:select', { detail: item.id })); return; }
     const card = document.querySelector(`[data-item-id="${CSS.escape(item.id)}"]`);
     const target = card ?? document.getElementById(ANCHOR[item.section] ?? 'territorio');
-    target?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: card ? 'center' : 'start' });
+    scrollToEl(target, { offset: card ? -Math.max(88, (window.innerHeight - card.offsetHeight) / 2) : -88, immediate: reduce });
     if (card) { card.classList.remove('search-flash'); void card.offsetWidth; card.classList.add('search-flash'); setTimeout(() => card.classList.remove('search-flash'), 2400); }
-    setTimeout(() => setSel(item), reduce ? 0 : card ? 750 : 500);
-  }, []);
+    setTimeout(() => open(item), reduce ? 0 : card ? 750 : 500);
+  }, [open]);
   return (
     <>
       <a href="#territorio" className="bg-accent fixed left-3 top-3 z-[60] -translate-y-20 rounded-full px-4 py-2 text-sm font-semibold focus:translate-y-0">Saltar al contenido</a>
@@ -53,19 +61,21 @@ export default function Home() {
       <main>
         <HeroManaure />
         <Suspense fallback={<SkeletonSerrano />}>
-          <TerritorioDTI onOpen={setSel} />
+          <TerritorioDTI onOpen={open} />
         </Suspense>
         <OperadoresTuristicos />
         <ProductosOfrecidos />
-        <AtractivosTuristicos onOpen={setSel} />
-        <Aves onOpen={setSel} />
-        <OfertaAlojamientos onOpen={setSel} />
-        <ServiciosDeportivos onOpen={setSel} />
-        <LugaresRealismoMagico onOpen={setSel} />
+        <AtractivosTuristicos onOpen={open} />
+        <Aves onOpen={open} />
+        <OfertaAlojamientos onOpen={open} />
+        <ServiciosDeportivos onOpen={open} />
+        <LugaresRealismoMagico onOpen={open} />
       </main>
       <Footer />
       <MediaGalleryModal item={sel} onClose={close} />
       <BuscadorDTI onPick={fromSearch} />
+      <AltimetroVivo />
+      <InstalarApp />
     </>
   );
 }

@@ -8,6 +8,7 @@ import TerritorioDrawer from '../ui/TerritorioDrawer';
 import SheetStatus from '../ui/SheetStatus';
 import { CATS, VOCATION, ZONES } from '../../lib/zonas';
 import { PRIORITY, useAmbientClaim, useAmbientHover } from '../../hooks/useAmbientPalette';
+import { morph } from '../../lib/viewTransitions';
 
 function OperadorCard({ op, index, onSelect }) {
   const v = VOCATION[op.vocacion] ?? VOCATION.ecoturismo_guianza;
@@ -16,7 +17,7 @@ function OperadorCard({ op, index, onSelect }) {
     <motion.li layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.45, delay: Math.min(index, 6) * 0.04, ease: [0.22, 1, 0.36, 1] }}
       data-item-id={op.id} className="glass group flex flex-col overflow-hidden rounded-3xl">
       <button type="button" onClick={() => onSelect(op.id)} {...hover} className="ring-focus block flex-1 text-left">
-        <div className="relative aspect-[16/10] overflow-hidden">
+        <div data-vt={`op:${op.id}`} className="relative aspect-[16/10] overflow-hidden">
           <SmartImg media={op.cover} fallback={op} alt={`${op.title}, Manaure`} className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.05]" />
           <span className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(to top, rgb(var(--amb-bg-rgb) / .85), transparent 60%)' }} />
           <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur"><span aria-hidden="true">{v.emoji}</span>{v.label}</span>
@@ -71,11 +72,11 @@ export default function OperadoresTuristicos() {
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">{[0, 1, 2].map((i) => <li key={i} className="h-96 animate-pulse rounded-3xl bg-white/[.06]" />)}</ul>
       ) : (
         <motion.ul layout className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-          <AnimatePresence mode="popLayout">{list.map((op, i) => <OperadorCard key={op.id} op={op} index={i} onSelect={setSel} />)}</AnimatePresence>
+          <AnimatePresence mode="popLayout">{list.map((op, i) => <OperadorCard key={op.id} op={op} index={i} onSelect={(id) => morph(() => setSel(id), { from: `[data-vt="op:${CSS.escape(id)}"]` })} />)}</AnimatePresence>
         </motion.ul>
       )}
       {!loading && !list.length && <p className="mt-8 t-muted">{origin === 'respaldo' ? 'No fue posible leer la hoja de operadores.' : 'No hay operadores en esta categoría.'}</p>}
-      <TerritorioDrawer op={selOp} onClose={() => setSel(null)} placement="fixed" />
+      <TerritorioDrawer op={selOp} onClose={() => morph(() => setSel(null), { to: selOp && `[data-vt="op:${CSS.escape(selOp.id)}"]` })} placement="fixed" />
     </section>
   );
 }

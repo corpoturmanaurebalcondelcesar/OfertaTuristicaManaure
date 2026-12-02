@@ -5,7 +5,10 @@ import { animate, useReducedMotion } from 'framer-motion';
 import { DEFAULT_PALETTE, applyPaletteVars, getPalette, mixPalettes } from '../lib/palette';
 
 export const PRIORITY = { hero: 1, section: 2, hover: 3, modal: 5 };
-const Ctx = createContext({ claim() {}, release() {}, bg: null });
+const Ctx = createContext({ claim() {}, release() {}, bg: null, setAltitude() {} });
+
+/** Altitud normalizada 0 (valle) … 1 (páramo) → variable CSS --amb-alt que tiñe la atmósfera del fondo (sin re-render). */
+const setAltitude = (p) => { if (typeof document !== 'undefined') document.documentElement.style.setProperty('--amb-alt', String(Math.max(0, Math.min(1, p)).toFixed(3))); };
 
 export function AmbientProvider({ children }) {
   const reduce = useReducedMotion();
@@ -45,7 +48,7 @@ export function AmbientProvider({ children }) {
     resolve();
   }, [resolve]);
   const release = useCallback((id) => { claims.current.delete(id); resolve(); }, [resolve]);
-  const value = useMemo(() => ({ claim, release, bg }), [claim, release, bg]);
+  const value = useMemo(() => ({ claim, release, bg, setAltitude }), [claim, release, bg]);
   return createElement(Ctx.Provider, { value }, children);
 }
 export const useAmbientPalette = () => useContext(Ctx);

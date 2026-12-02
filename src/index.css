@@ -18,7 +18,8 @@
   --dti-forest: #143222; --dti-mist: #f5f2e9; --dti-amber: #d9a043; --dti-wa: #1f9d55;
   color-scheme: dark;
 }
-html { scroll-behavior: smooth; background: rgb(var(--amb-bg-rgb)); overflow-x: clip; }
+html:not(.lenis) { scroll-behavior: smooth; }
+html { background: rgb(var(--amb-bg-rgb)); overflow-x: clip; }
 body { overflow-x: clip; }
 body { margin: 0; font-family: var(--font-sans); color: rgb(var(--amb-text-rgb)); background: rgb(var(--amb-bg-rgb)); min-height: 100svh; -webkit-font-smoothing: antialiased; }
 ::selection { background: rgb(var(--amb-accent-rgb)); color: rgb(var(--amb-on-accent-rgb)); }
@@ -72,3 +73,15 @@ input[type="range"].seek::-moz-range-thumb { width: 14px; height: 14px; border-r
 @media (min-width: 1920px) { html { font-size: 106.25%; } }
 @media (min-width: 2200px) { html { font-size: 118.75%; } }
 @media (min-width: 3000px) { html { font-size: 137.5%; } }
+
+/* ───── View Transitions (foto tarjeta ↔ modal/ficha) ───── */
+::view-transition-group(dti-media) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.22, 0.8, 0.24, 1); z-index: 100; }
+::view-transition-old(dti-media), ::view-transition-new(dti-media) { width: 100%; height: 100%; object-fit: cover; overflow: clip; border-radius: 1.25rem; animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.22, 0.8, 0.24, 1); }
+::view-transition-old(root) { animation: 0.28s cubic-bezier(0.4, 0, 1, 1) both vt-fade-out; }
+::view-transition-new(root) { animation: 0.38s cubic-bezier(0, 0, 0.2, 1) 0.06s both vt-fade-in; }
+::view-transition-old(dti-nav), ::view-transition-new(dti-nav) { animation: none; } /* la barra superior no parpadea */
+::view-transition-group(dti-nav) { z-index: 110; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+html.vt-running .dti-panel { transition: none !important; } /* la ficha aparece en su sitio y la foto vuela hacia ella */
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }

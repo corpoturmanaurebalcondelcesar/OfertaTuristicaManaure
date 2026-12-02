@@ -28,7 +28,7 @@ export default function ExperienceCard({ item, onOpen, index = 0 }) {
           onPointerEnter={(e) => { setActive(true); hover.onPointerEnter(e); }} onPointerLeave={(e) => { setActive(false); hover.onPointerLeave(e); }}
           onFocus={(e) => { setActive(true); hover.onFocus(e); }} onBlur={(e) => { setActive(false); hover.onBlur(e); }}
           className="ring-focus block w-full flex-1 text-left">
-          <div className="relative aspect-[4/3] overflow-hidden bg-black/30">
+          <div data-vt={item.id} className="relative aspect-[4/3] overflow-hidden bg-black/30">
             <SmartImg media={item.cover} fallback={item} alt={`${item.title}, Manaure`} badge className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.06]" />
             <span className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(to top, rgb(var(--amb-bg-rgb) / 0.75), transparent 55%)' }} />
             <span className="glass-chip hud-label absolute left-3 top-3 rounded-full px-3 py-1.5 t-accent">{item.narrativeTag}</span>

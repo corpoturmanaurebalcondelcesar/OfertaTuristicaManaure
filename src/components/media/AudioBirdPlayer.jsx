@@ -7,10 +7,14 @@ const BARS = [0.5, 0.9, 0.6, 1, 0.7, 0.85, 0.45, 0.95, 0.6, 0.8, 0.5, 0.9];
 
 /* Bus global: un solo canto a la vez en toda la página (reproductores y chips). También se pausa al ocultar la pestaña. */
 let current = null;
+const warmed = new Set();
 export function playExclusive(el) {
   if (current && current !== el) current.pause();
   current = el;
   window.dispatchEvent(new CustomEvent('corptur:audio', { detail: el }));
+  // Modo avión: pide el archivo completo (sin Range) una vez para que el Service Worker lo guarde (CacheFirst)
+  const src = el.currentSrc || el.src;
+  if (src && navigator.serviceWorker?.controller && !warmed.has(src)) { warmed.add(src); fetch(src).catch(() => warmed.delete(src)); }
   return el.play();
 }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) current?.pause(); });

@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -94,6 +95,50 @@ function fotos() {
   };
 }
 
+/* PWA (Workbox): App Shell en precache; hoja de Google = NetworkFirst (en vivo con señal, última copia sin señal);
+   fotos y cantos = CacheFirst con límite y expiración (los cantos admiten peticiones Range para <audio>). */
+function pwa(base) {
+  return VitePWA({
+    registerType: 'autoUpdate',
+    injectRegister: null, // se registra desde main.jsx (sin scripts inline → compatible con la CSP)
+    includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+    manifest: {
+      id: base, name: 'DTI Manaure – Balcón del Cesar', short_name: 'Manaure DTI', lang: 'es-CO', dir: 'ltr',
+      description: 'Destino Turístico Inteligente de Manaure, Balcón del Cesar: operadores, productos, aves y mapa 3D de la Serranía del Perijá.',
+      start_url: base, scope: base, display: 'standalone', orientation: 'any',
+      background_color: '#0c1e15', theme_color: '#143222', categories: ['travel', 'navigation'],
+      icons: [
+        { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: 'maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml' },
+      ],
+    },
+    workbox: {
+      globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
+      globIgnores: ['Fotos/**'], // ~100 MB: se cachean bajo demanda (CacheFirst)
+      navigateFallback: 'index.html',
+      navigateFallbackDenylist: [/\/Fotos\//],
+      cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true,
+      maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+      runtimeCaching: [
+        { urlPattern: /^https:\/\/docs\.google\.com\/spreadsheets\/.*\/gviz\//, handler: 'NetworkFirst',
+          options: { cacheName: 'dti-sheets', networkTimeoutSeconds: 6, expiration: { maxEntries: 20, maxAgeSeconds: 30 * 86400 }, cacheableResponse: { statuses: [200] } } },
+        { urlPattern: /\/Fotos\/.+\.(?:jpe?g|png|webp|avif|gif|svg)$/i, handler: 'CacheFirst',
+          options: { cacheName: 'dti-fotos', expiration: { maxEntries: 160, maxAgeSeconds: 60 * 86400, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } } },
+        { urlPattern: /\/Fotos\/.+\.(?:mp3|ogg|oga|wav|m4a|aac|opus)$/i, handler: 'CacheFirst',
+          options: { cacheName: 'dti-cantos', rangeRequests: true, expiration: { maxEntries: 40, maxAgeSeconds: 90 * 86400, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } } },
+        { urlPattern: /^https:\/\/(lh3\.googleusercontent\.com|drive\.google\.com\/thumbnail)/, handler: 'CacheFirst',
+          options: { cacheName: 'dti-fotos-drive', expiration: { maxEntries: 80, maxAgeSeconds: 30 * 86400, purgeOnQuotaError: true }, cacheableResponse: { statuses: [0, 200] } } },
+        { urlPattern: /^https:\/\/fonts\.googleapis\.com\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'dti-fuentes-css' } },
+        { urlPattern: /^https:\/\/fonts\.gstatic\.com\//, handler: 'CacheFirst',
+          options: { cacheName: 'dti-fuentes', expiration: { maxEntries: 20, maxAgeSeconds: 365 * 86400 }, cacheableResponse: { statuses: [0, 200] } } },
+      ],
+    },
+    devOptions: { enabled: false },
+  });
+}
+
 // base: VITE_BASE (env o .env) → si no, el repo de GitHub Actions (/<repo>/) → "/".
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -103,7 +148,7 @@ export default defineConfig(({ mode }) => {
   const base = raw === '/' ? '/' : `/${String(raw).replace(/^\/+|\/+$/g, '')}/`;
   return {
     base, // = env.VITE_BASE || '/'  (con respaldo automático al nombre del repo en GitHub Actions)
-    plugins: [securityHeaders(), react(), tailwindcss(), fotos()],
+    plugins: [securityHeaders(), react(), tailwindcss(), fotos(), pwa(base)],
     server: { host: true, port: 5173 },
     build: { chunkSizeWarningLimit: 1000 },
   };

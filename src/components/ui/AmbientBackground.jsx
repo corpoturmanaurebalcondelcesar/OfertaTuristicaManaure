@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useAmbientPalette } from '../../hooks/useAmbientPalette';
+import { cssUrl } from '../../lib/safe';
 const blob = (extra) => ({ position: 'absolute', borderRadius: '9999px', filter: 'blur(90px)', willChange: 'transform', ...extra });
 // Fondo global: base + resplandores radiales + malla de luz difusa + rejilla técnica + grano. Todo lee --amb-*.
 export default function AmbientBackground() {
@@ -12,7 +13,7 @@ export default function AmbientBackground() {
       <AnimatePresence>
         {bg && (
           <motion.div key={bg} className="absolute inset-[-6%]" initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 0.32, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 1.6, ease: [0.22, 1, 0.36, 1] }}
-            style={{ backgroundImage: `url("${bg}")`, backgroundSize: 'cover', backgroundPosition: 'center', filter: 'blur(60px) saturate(1.25)' }} />
+            style={{ backgroundImage: cssUrl(bg), backgroundSize: 'cover', backgroundPosition: 'center', filter: 'blur(60px) saturate(1.25)' }} />
         )}
       </AnimatePresence>
       <div className="absolute inset-0" style={{ background: ['radial-gradient(60% 55% at 12% 8%, rgb(var(--amb-glow-1-rgb) / 0.55), transparent 70%)', 'radial-gradient(55% 50% at 92% 22%, rgb(var(--amb-glow-2-rgb) / 0.45), transparent 70%)', 'radial-gradient(70% 60% at 50% 105%, rgb(var(--amb-glow-3-rgb) / 0.6), transparent 70%)'].join(',') }} />

@@ -106,7 +106,7 @@ export default function Carrusel({ slides, children }) {
             <div className="mt-6 flex items-center gap-3">
               <div className="flex flex-1 gap-1.5" role="tablist" aria-label="Diapositivas">
                 {slides.map((x, k) => (
-                  <button key={x.id} type="button" role="tab" aria-selected={k === i} aria-label={`${k + 1}: ${x.title}`} onClick={() => to(k)} className="ring-focus group relative h-11 flex-1">
+                  <button key={x.id} type="button" role="tab" aria-selected={k === i} aria-label={`${k + 1}: ${x.title}`} onClick={() => to(k)} tabIndex={k === i ? 0 : -1} className="ring-focus group pointer-events-none relative h-11 flex-1 sm:pointer-events-auto">
                     <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 overflow-hidden rounded-full bg-white/20 transition group-hover:bg-white/35">
                       {k < i && <span className="absolute inset-0" style={{ background: 'rgb(var(--amb-accent-rgb))' }} />}
                       {k === i && <motion.span key={`${s.id}-${running}`} className="absolute inset-y-0 left-0" style={{ background: 'rgb(var(--amb-accent-rgb))', boxShadow: '0 0 10px rgb(var(--amb-accent-rgb))' }} initial={{ width: running ? '0%' : '100%' }} animate={{ width: '100%' }} transition={{ duration: running ? SLIDE_MS / 1000 : 0, ease: 'linear' }} />}
@@ -151,7 +151,7 @@ export default function Carrusel({ slides, children }) {
         <ul className="no-scrollbar snap-chips absolute inset-x-0 top-[calc(env(safe-area-inset-top)+5.25rem)] flex gap-2 overflow-x-auto px-4 lg:hidden" aria-label="Atractivos">
           {slides.map((p, k) => (
             <li key={p.id}>
-              <button type="button" onClick={() => to(k)} aria-label={`Ir a ${p.title}`} aria-current={k === i ? 'true' : undefined} className="ring-focus relative block h-14 w-20 overflow-hidden rounded-xl transition"
+              <button type="button" onClick={() => to(k)} aria-label={`Ir a ${p.title}`} aria-current={k === i ? 'true' : undefined} className="ring-focus relative block h-14 w-20 min-w-[44px] overflow-hidden rounded-xl transition"
                 style={{ boxShadow: k === i ? '0 0 0 2px rgb(var(--amb-accent-rgb))' : '0 0 0 1px rgb(255 255 255 / .2)', opacity: k === i ? 1 : 0.65 }}>
                 <SmartImg media={slideImage(p)} alt="" className="h-full w-full object-cover" />
               </button>

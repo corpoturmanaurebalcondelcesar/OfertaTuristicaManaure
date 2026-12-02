@@ -4,6 +4,32 @@ import tailwindcss from '@tailwindcss/vite';
 import fs from 'node:fs';
 import path from 'node:path';
 
+/* Content-Security-Policy (meta) solo en el build: GitHub Pages no permite cabeceras propias.
+   En dev no se inyecta porque Vite usa scripts inline para HMR. */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // estilos inline de React/Framer Motion
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:", // fotos locales, Drive/Googleusercontent y URLs https de la hoja
+  "media-src 'self' blob: https:",
+  "connect-src 'self' https://docs.google.com https://*.googleusercontent.com",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+  'upgrade-insecure-requests',
+].join('; ');
+function securityHeaders() {
+  return {
+    name: 'corptur-security-meta',
+    apply: 'build',
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head' },
+    ],
+  };
+}
+
 /* `virtual:fotos-manifest`: lista los archivos REALES de public/Fotos (nombre, mayúsculas, tildes, extensión) para que
    src/lib/fotos.js resuelva lo que venga escrito en el Google Sheet. Vite copia public/ a dist/ por sí solo. */
 const VIRTUAL = 'virtual:fotos-manifest';
@@ -77,7 +103,7 @@ export default defineConfig(({ mode }) => {
   const base = raw === '/' ? '/' : `/${String(raw).replace(/^\/+|\/+$/g, '')}/`;
   return {
     base, // = env.VITE_BASE || '/'  (con respaldo automático al nombre del repo en GitHub Actions)
-    plugins: [react(), tailwindcss(), fotos()],
+    plugins: [securityHeaders(), react(), tailwindcss(), fotos()],
     server: { host: true, port: 5173 },
     build: { chunkSizeWarningLimit: 1000 },
   };

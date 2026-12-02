@@ -98,6 +98,14 @@ export default function BuscadorDTI({ onPick }) {
   }, [open]);
   useEffect(() => { const el = log.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' }); }, [msgs, typing, reduce]);
   useEffect(() => () => clearTimeout(pending.current), []);
+  // Teclado virtual (iOS/Android): el panel se ajusta al viewport visible para que el campo de texto no quede tapado
+  const [vvh, setVvh] = useState(null);
+  useEffect(() => {
+    const vv = window.visualViewport; if (!open || !vv) return;
+    const f = () => setVvh(window.innerWidth < 640 ? Math.round(vv.height) : null); f();
+    vv.addEventListener('resize', f); vv.addEventListener('scroll', f);
+    return () => { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f); };
+  }, [open]);
 
   /** Responde con los datos vivos; si la hoja aún carga, espera hasta 4 s. */
   function answer(text, intentId) {
@@ -137,7 +145,7 @@ export default function BuscadorDTI({ onPick }) {
           <div aria-hidden="true" onClick={close} className="absolute inset-0" style={{ background: 'rgb(var(--amb-bg-rgb) / .55)', backdropFilter: 'blur(14px) saturate(1.3)', WebkitBackdropFilter: 'blur(14px) saturate(1.3)' }} />
           <motion.div role="dialog" aria-modal="true" aria-label="Asistente turístico de Manaure" onKeyDown={(e) => e.key === 'Escape' && close()}
             className="glass-strong relative flex h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[1.75rem] sm:h-[min(82dvh,720px)] sm:rounded-[1.75rem]"
-            style={{ boxShadow: '0 40px 120px -30px rgb(0 0 0 / .8), 0 0 0 1px rgb(var(--amb-accent-rgb) / .25)' }}
+            style={{ boxShadow: '0 40px 120px -30px rgb(0 0 0 / .8), 0 0 0 1px rgb(var(--amb-accent-rgb) / .25)', ...(vvh ? { height: Math.min(vvh * 0.94, window.innerHeight * 0.88), marginBottom: Math.max(0, window.innerHeight - vvh - (window.visualViewport?.offsetTop ?? 0)) } : null) }}
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 30, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduce ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.98 }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}>
             <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
               <span className="bg-accent grid h-10 w-10 shrink-0 place-items-center rounded-full" aria-hidden="true"><Sparkles size={18} /></span>

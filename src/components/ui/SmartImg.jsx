@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Play } from 'lucide-react';
 import { driveId, fotoAlt, resolveFile } from '../../lib/fotos';
 import { fallbackFor } from '../../lib/fallback';
+import { safeMediaUrl } from '../../lib/safe';
 
 /** `fallback`: item del catálogo, texto o {url}: si no hay medio o falla al cargar, muestra la foto local más relacionada.
  *  Medio local (imagen o video) o remoto. Acepta `media` ({url,type}) ya resuelto, o `folder` + `name` (con/sin extensión). Los videos muestran su primer cuadro. */
@@ -11,9 +12,9 @@ export default function SmartImg({ media, folder, name, alt = '', className = ''
   const [useFb, setUseFb] = useState(false);
   useEffect(() => setUseFb(false), [m0?.url]);
   const m = !m0 || useFb ? fb : m0;
-  const [src, setSrc] = useState(m?.url);
+  const [src, setSrc] = useState(safeMediaUrl(m?.url));
   const [failed, setFailed] = useState(false);
-  useEffect(() => { setSrc(m?.url); setFailed(false); }, [m?.url]);
+  useEffect(() => { setSrc(safeMediaUrl(m?.url)); setFailed(!safeMediaUrl(m?.url)); }, [m?.url]);
   const retry = () => { const id = m?.remote && driveId(m.name); if (id && src === m.url) setSrc(fotoAlt(id)); else if (!useFb && fb && m0 && fb.url !== m0.url) setUseFb(true); else setFailed(true); };
   // Último recurso (ni foto ni respaldo cargan): textura serrana, nunca un recuadro vacío
   if (!m || failed) return <div role="img" aria-label={alt || 'Manaure'} className={className} style={{ background: 'radial-gradient(120% 90% at 20% 0%, rgb(var(--amb-glow-1-rgb) / .9), transparent 60%), linear-gradient(160deg, #1f4a31, #143222 60%, #0c1f16)' }} />;

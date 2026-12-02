@@ -5,6 +5,7 @@ import SmartImg from './SmartImg';
 import { priceLabel, waLink } from './Contacto';
 import { Instagram, WhatsApp } from './Marcas';
 import { AudioChip } from '../media/AudioBirdPlayer';
+import { safeHref } from '../../lib/safe';
 import { mediaCounts } from '../../lib/media';
 import useImagePalette from '../../hooks/useImagePalette';
 import { useAmbientHover } from '../../hooks/useAmbientPalette';
@@ -15,7 +16,7 @@ export default function ExperienceCard({ item, onOpen, index = 0 }) {
   const hover = useAmbientHover(`card:${item.id}`, item.cover);
   const pal = useImagePalette(item.cover, active); // glow propio de la tarjeta, solo al hover/foco
   const { photos, videos } = mediaCounts(item), price = priceLabel(item);
-  const wa = item.links?.whatsapp || (item.contact?.whatsapp ? waLink(item) : ''), ig = item.links?.instagram || item.contact?.instagram || '';
+  const wa = safeHref(item.links?.whatsapp || (item.contact?.whatsapp ? waLink(item) : '')), ig = safeHref(item.links?.instagram || item.contact?.instagram || '');
   const rx = useSpring(useMotionValue(0), { stiffness: 220, damping: 22 }), ry = useSpring(useMotionValue(0), { stiffness: 220, damping: 22 });
   const transform = useMotionTemplate`perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg)`;
   const move = (e) => { if (reduce || e.pointerType !== 'mouse') return; const r = e.currentTarget.getBoundingClientRect(); ry.set(((e.clientX - r.left) / r.width - 0.5) * 7); rx.set(-((e.clientY - r.top) / r.height - 0.5) * 7); };

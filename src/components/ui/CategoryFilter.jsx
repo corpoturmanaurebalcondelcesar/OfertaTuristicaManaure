@@ -7,7 +7,7 @@ export default function CategoryFilter({ categories, value, onChange }) {
       {opts.map((c) => {
         const active = (value ?? 'Todas') === c;
         return (
-          <button key={c} type="button" aria-pressed={active} onClick={() => onChange(c === 'Todas' ? null : c)} className={`ring-focus relative rounded-full px-4 py-2 text-sm font-medium transition ${active ? '' : 'glass-chip t-muted hover:brightness-125'}`}>
+          <button key={c} type="button" aria-pressed={active} onClick={() => onChange(c === 'Todas' ? null : c)} className={`ring-focus tap relative rounded-full px-4 py-2 text-sm font-medium transition ${active ? '' : 'glass-chip t-muted hover:brightness-125'}`}>
             {active && <motion.span layoutId={`${uid}-pill`} className="bg-accent absolute inset-0 rounded-full" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
             <span className={`relative ${active ? 'font-semibold' : ''}`} style={active ? { color: 'rgb(var(--amb-on-accent-rgb))' } : undefined}>{c}</span>
           </button>

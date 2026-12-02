@@ -4,7 +4,7 @@ import { colRaw, colv, extractSocialLinks, linkOf, lista, mergeBy, parsePrecio, 
 import { catsOf, parseCoords, vocationOf, zoneOf } from './zonas';
 import { driveId, nk } from './fotos';
 import { attachMedia } from './media';
-import { canonCategory, inferSection, normalizeSection } from '../data/sections';
+import { SECTIONS, canonCategory, inferSection, normalizeSection } from '../data/sections';
 
 /* Columnas "CMS" opcionales (Seccion, Titulo, Carpeta, Foto, Audio…): si existen, mandan sobre lo inferido. */
 export const F = {
@@ -183,3 +183,27 @@ export function mergeCatalog(local, remote) {
   return [...out.values()];
 }
 export const finalize = (items) => items.map(attachMedia);
+
+/* ───────── Pestaña opcional "Catalogo": contenido editorial (atractivos, aves, alojamientos, deportes, realismo mágico, portada) ─────────
+   Columnas (encabezados flexibles): Seccion · Titulo · Categoria · Etiqueta · Descripcion · Ubicacion · Carpeta · Fotos · Audio · Video · Estado · Orden.
+   Si una sección tiene filas aquí, la hoja MANDA en esa sección (altas, ediciones y bajas se reflejan); si no, se usa src/data como respaldo. */
+const FC = {
+  sec: [/^(seccion|section|seccion_web)$/], title: [/^(titulo|title|nombre)$/], cat: [/^(categoria|category|categoria_web)$/], tag: [/^(etiqueta|tag|subtitulo)$/],
+  desc: [/^(descripcion|description|descripcion_corta)$/], loc: [/^(ubicacion|lugar|location)$/], folder: [/^(carpeta|folder|carpeta_fotos)$/],
+  photos: [/^(fotos?|imagen(es)?|media|archivos?)$/], audio: [/^(audio|canto)$/], video: [/^video$/], estado: [/^(estado|activo|visible)$/], orden: [/^(orden|order|posicion)$/],
+};
+export function buildContent(rows = []) {
+  return rows.map((r, i) => {
+    const P = (k) => colv(r, FC[k]);
+    const section = normalizeSection(P('sec')), title = P('title');
+    if (!section || !title || hidden(P('estado'))) return null;
+    return normalizeLocal({
+      id: `cms-${slug(`${section}-${title}`)}`, section, title, category: P('cat') || SECTIONS[section]?.label || 'Manaure', narrativeTag: P('tag'),
+      shortDescription: P('desc'), location: P('loc'), folder: P('folder'), media: lista(colRaw(r, FC.photos)).length ? lista(colRaw(r, FC.photos)) : [],
+      audioSrc: P('audio'), videoSrc: P('video'), order: parseFloat(P('orden')) || i + 1, zona: P('tag'), source: 'sheet-cms', kind: 'local',
+    });
+  }).filter(Boolean).sort((a, b) => a.order - b.order);
+}
+
+/** ¿El item local corresponde a un negocio (oferente)? Comparación tolerante por nombre. */
+export const sameBusiness = (a, b) => { const x = nk(a), y = nk(b); return x.length >= 5 && y.length >= 5 && (x === y || x.includes(y) || y.includes(x)); };

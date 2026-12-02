@@ -68,17 +68,17 @@ export default function MediaGalleryModal({ item, onClose }) {
   return (
     <AnimatePresence>
       {item && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="fixed inset-0 z-[90] grid place-items-center p-3 sm:p-6" style={{ background: 'rgb(var(--amb-bg-rgb) / 0.78)', backdropFilter: 'blur(6px)' }} onClick={onClose}>
-          <motion.div ref={dlg} role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={(e) => e.stopPropagation()} initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.98 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="glass-strong grid max-h-[94svh] w-full max-w-6xl overflow-hidden rounded-[2rem] lg:grid-cols-[1.25fr_1fr]">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="fixed inset-0 z-[90] grid place-items-center p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6" style={{ background: 'rgb(var(--amb-bg-rgb) / 0.78)', backdropFilter: 'blur(6px)' }} onClick={onClose}>
+          <motion.div ref={dlg} role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={(e) => e.stopPropagation()} initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.98 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="glass-strong grid max-h-[94dvh] w-full max-w-6xl overflow-y-auto overscroll-contain lg:overflow-hidden rounded-[2rem] lg:grid-cols-[1.25fr_1fr]">
             <div className="flex min-h-0 flex-col gap-3 p-3 sm:p-4">
-              <div className="relative grid min-h-[38svh] flex-1 place-items-center overflow-hidden rounded-2xl bg-black/40">
+              <div className="relative grid min-h-[34dvh] flex-1 place-items-center overflow-hidden rounded-2xl bg-black/40">
                 {n > 0 ? (
                   <AnimatePresence mode="wait">
                     <motion.div key={cur?.url} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="grid h-full w-full place-items-center">
-                      {cur?.type === 'video' ? <video src={`${cur.url}#t=0.1`} controls playsInline preload="metadata" aria-label={`${item.title}, video ${i + 1} de ${n}`} className="max-h-[62svh] w-full object-contain" /> : <SmartImg media={cur} fallback={item} lazy={false} alt={`${item.title}, foto ${i + 1} de ${n}`} className="max-h-[62svh] w-auto max-w-full object-contain" />}
+                      {cur?.type === 'video' ? <video src={`${cur.url}#t=0.1`} controls playsInline preload="metadata" aria-label={`${item.title}, video ${i + 1} de ${n}`} className="max-h-[62dvh] w-full object-contain" /> : <SmartImg media={cur} fallback={item} lazy={false} alt={`${item.title}, foto ${i + 1} de ${n}`} className="max-h-[62dvh] w-auto max-w-full object-contain" />}
                     </motion.div>
                   </AnimatePresence>
-                ) : <SmartImg fallback={item} lazy={false} alt={item.title} className="max-h-[62svh] w-auto max-w-full object-contain" />}
+                ) : <SmartImg fallback={item} lazy={false} alt={item.title} className="max-h-[62dvh] w-auto max-w-full object-contain" />}
                 {n > 1 && (<>
                   <button type="button" onClick={() => go(-1)} aria-label="Anterior" className="glass-chip ring-focus absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full t-main"><ChevronLeft aria-hidden="true" /></button>
                   <button type="button" onClick={() => go(1)} aria-label="Siguiente" className="glass-chip ring-focus absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full t-main"><ChevronRight aria-hidden="true" /></button>

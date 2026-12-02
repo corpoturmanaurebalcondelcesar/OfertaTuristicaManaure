@@ -39,7 +39,7 @@ export default function Navbar() {
         <ul className="ml-auto hidden min-w-0 items-center gap-1 text-sm lg:flex">
           {links.map(([id, , label]) => (
             <li key={id}>
-              <a href={`#${id}`} aria-current={active === id ? 'true' : undefined} className="ring-focus relative block whitespace-nowrap rounded-full px-2.5 py-2.5 font-medium t-muted transition hover:brightness-150 2xl:px-3.5">
+              <a href={`#${id}`} aria-current={active === id ? 'true' : undefined} className="ring-focus relative block whitespace-nowrap rounded-full px-2.5 py-3 font-medium t-muted transition hover:brightness-150 2xl:px-3.5">
                 {active === id && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full" style={{ background: 'rgb(var(--amb-accent-rgb) / 0.18)', boxShadow: 'inset 0 0 0 1px rgb(var(--amb-accent-rgb) / 0.4)' }} transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
                 <span className={`relative ${active === id ? 't-main' : ''}`}>{label}</span>
               </a>
@@ -58,7 +58,7 @@ export default function Navbar() {
       <AnimatePresence>
         {open && (
           <motion.div id="menu-movil" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ duration: 0.2 }}
-            className="glass-strong mx-auto mt-2 max-w-7xl overflow-hidden rounded-3xl p-2 lg:hidden">
+            className="glass-strong mx-auto mt-2 max-h-[calc(100dvh-6.5rem)] max-w-7xl overflow-y-auto overscroll-contain rounded-3xl p-2 lg:hidden">
             <ul>
               {links.map(([id, , label]) => (
                 <li key={id}><a href={`#${id}`} onClick={() => setOpen(false)} aria-current={active === id ? 'true' : undefined} className={`ring-focus flex min-h-[48px] items-center rounded-2xl px-4 text-base font-medium ${active === id ? 't-main' : 't-muted'}`} style={active === id ? { background: 'rgb(var(--amb-accent-rgb) / .16)' } : undefined}>{label}</a></li>

@@ -7,11 +7,12 @@ import SheetStatus from '../ui/SheetStatus';
 import TerritorioDrawer from '../ui/TerritorioDrawer';
 import { WhatsApp } from '../ui/Marcas';
 import { fold } from '../../lib/search';
+import { safeHref } from '../../lib/safe';
 
 const waProducto = (p) => {
-  const u = p.links?.whatsapp; if (!u) return '';
+  const u = safeHref(p.links?.whatsapp); if (!u) return '';
   const base = u.split('?')[0];
-  return `${base}?text=${encodeURIComponent(`Hola ${p.operador}, vi «${p.nombre}» en el portal DTI de Manaure Balcón del Cesar y quiero más información.`)}`;
+  return safeHref(`${base}?text=${encodeURIComponent(`Hola ${p.operador}, vi «${p.nombre}» en el portal DTI de Manaure Balcón del Cesar y quiero más información.`)}`);
 };
 
 /** Productos ofrecidos: hoja "ProductosOfrecidos" unida a su operador, en lista estructurada y filtrable. */
@@ -49,7 +50,7 @@ export default function ProductosOfrecidos() {
 
       {loading && !productos.length ? <div className="mt-6 h-64 animate-pulse rounded-3xl bg-white/[.06]" aria-busy="true" /> : (
         <div className="glass mt-6 overflow-hidden rounded-3xl">
-          <div className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_9.5rem_9.5rem] gap-4 border-b border-white/10 px-5 py-3 text-xs font-semibold uppercase tracking-wider t-muted md:grid">
+          <div className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_9.5rem_9.5rem] gap-4 border-b border-white/10 px-5 py-3 text-xs font-semibold uppercase tracking-wider t-muted lg:grid">
             <span>Producto</span><span>Duración · cupos</span><span className="text-right">Tarifa</span><span />
           </div>
           <motion.ul layout className="divide-y divide-white/10">
@@ -58,7 +59,7 @@ export default function ProductosOfrecidos() {
                 const wa = waProducto(p);
                 return (
                   <motion.li key={p.uid} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, delay: Math.min(i, 8) * 0.02 }}
-                    className="grid gap-3 px-4 py-4 transition-colors hover:bg-white/[.03] sm:px-5 md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_9.5rem_9.5rem] md:items-center md:gap-4">
+                    className="grid gap-3 px-4 py-4 transition-colors hover:bg-white/[.03] sm:px-5 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_9.5rem_9.5rem] lg:items-center lg:gap-4">
                     <button type="button" onClick={() => p.opId && setSel(p.opId)} disabled={!p.opId} className="ring-focus flex min-w-0 items-start gap-3 rounded-xl text-left">
                       <SmartImg media={p.cover} fallback={{ title: `${p.nombre} ${p.categoria}`, id: p.uid }} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
                       <span className="min-w-0">
@@ -68,14 +69,14 @@ export default function ProductosOfrecidos() {
                         {p.descripcion && <span className="mt-0.5 line-clamp-2 block text-sm t-muted">{p.descripcion}</span>}
                       </span>
                     </button>
-                    <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm t-muted md:flex-col md:gap-1">
+                    <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm t-muted sm:col-start-1 lg:col-start-auto lg:flex-col lg:gap-1">
                       {p.duracion && <span className="inline-flex items-center gap-1.5"><Clock size={14} aria-hidden="true" />{p.duracion}</span>}
                       {p.capacidad && <span className="inline-flex items-center gap-1.5"><Users size={14} aria-hidden="true" />{p.capacidad}</span>}
                       {!p.duracion && !p.capacidad && <span>—</span>}
                     </p>
-                    <p className="whitespace-nowrap text-base font-semibold t-accent md:text-right">{p.tarifa}{p.unidad && p.precio ? <span className="block text-xs font-normal t-muted">por {p.unidad}</span> : null}</p>
-                    <div className="flex gap-2 md:justify-end">
-                      {wa && <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`Consultar ${p.nombre} por WhatsApp`} className="ring-focus tap inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-white md:flex-none" style={{ background: 'var(--dti-wa)' }}><WhatsApp width={16} height={16} />Consultar</a>}
+                    <p className="whitespace-nowrap text-base font-semibold t-accent sm:col-start-2 sm:row-start-1 sm:text-right lg:col-start-auto lg:row-start-auto">{p.tarifa}{p.unidad && p.precio ? <span className="block text-xs font-normal t-muted">por {p.unidad}</span> : null}</p>
+                    <div className="flex gap-2 sm:col-start-2 sm:justify-end lg:col-start-auto">
+                      {wa && <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`Consultar ${p.nombre} por WhatsApp`} className="ring-focus tap inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-white sm:flex-none" style={{ background: 'var(--dti-wa)' }}><WhatsApp width={16} height={16} />Consultar</a>}
                       {p.opId && <button type="button" onClick={() => setSel(p.opId)} aria-label={`Ver operador ${p.operador}`} className="glass-chip ring-focus tap grid place-items-center rounded-full t-main"><ChevronRight size={18} aria-hidden="true" /></button>}
                     </div>
                   </motion.li>

@@ -27,3 +27,11 @@ public/Fotos/
 Si la carpeta quedó en la raíz del repo (`Fotos/`), el build también la detecta y la copia a `dist/Fotos`. En el log de Actions aparece `[fotos] usando ...`; si dice `SIN carpeta de fotos`, no se subió.
 
 La hoja de Google debe estar compartida como *Cualquier persona con el enlace: Lector*; si no, la web usa el respaldo local.
+
+## Contenido editable desde la hoja (opcional)
+
+Además de `Oferentes` y `ProductosOfrecidos`, puedes crear una pestaña **`Catalogo`** con columnas:
+`Seccion · Titulo · Categoria · Etiqueta · Descripcion · Ubicacion · Carpeta · Fotos · Audio · Video · Estado · Orden`
+
+`Seccion` admite: AtractivosTuristicos, Aves, OfertaAlojamientos, ServiciosDeportivos, LugaresRealismoMagico, HeroManaure.
+Si una sección tiene filas ahí, la hoja manda en esa sección (altas, ediciones y bajas se ven en ≤ 1 min); si no, se usa `src/data/` como respaldo.

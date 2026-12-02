@@ -1,3 +1,4 @@
+import { safeText } from './safe';
 // Funciones puras (sin React ni entorno) para leer y limpiar las hojas de Google Sheets.
 export const norm = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 /** Encabezado → clave: "1.7 Tipo de servicio turístico" → "1_7_tipo_de_servicio_turistico". */
@@ -30,7 +31,7 @@ export function toObjects(rows) {
 
 // Relleno que no es dato ("Por diligenciar", "No reportado", #N/A, #REF!, #ERROR!…) → vacío.
 const JUNK = /^(por (diligenciar|evaluar|verificar)\b.*|no reportad[oa]\b.*|pendiente\b.*|sin (dato|datos|informacion)\b.*|n\/?a|null|undefined|cargando|loading|-+|#(error!?|n\/a|ref!|value!|name\?|div\/0!|null!?|num!)\S*)$/;
-export const limpiar = (v) => { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); return !s || JUNK.test(norm(s)) ? '' : s; };
+export const limpiar = (v) => { const s = safeText(v).replace(/\s+/g, ' ').trim(); return !s || JUNK.test(norm(s)) ? '' : s; };
 
 /** Primer valor no vacío cuya clave de columna cumple alguna regex (por orden de prioridad). */
 export const colv = (row, rxs) => {

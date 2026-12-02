@@ -4,6 +4,7 @@ import SmartImg from './SmartImg';
 import CanalesDTI from './CanalesDTI';
 import { Facebook, Tiktok, Youtube } from './Marcas';
 import { VOCATION, ZONES } from '../../lib/zonas';
+import { safeHref } from '../../lib/safe';
 
 const OTROS = [[/facebook|fb\.com/i, Facebook, 'Facebook'], [/tiktok/i, Tiktok, 'TikTok'], [/youtu/i, Youtube, 'YouTube']];
 
@@ -74,7 +75,7 @@ export default function TerritorioDrawer({ op, onClose, onGallery, placement = '
                         )}
                         {p.descripcion && <p className="mt-2 text-sm leading-relaxed t-muted">{p.descripcion}</p>}
                         {p.requisitos && <p className="mt-1.5 text-xs t-muted"><strong className="t-main">Requisitos:</strong> {p.requisitos}</p>}
-                        {p.link && <a href={p.link} target="_blank" rel="noopener noreferrer" className="ring-focus mt-2 inline-flex items-center gap-1 text-xs font-semibold t-accent">Ver más<ExternalLink size={12} aria-hidden="true" /></a>}
+                        {safeHref(p.link) && <a href={safeHref(p.link)} target="_blank" rel="noopener noreferrer" className="ring-focus mt-2 inline-flex items-center gap-1 text-xs font-semibold t-accent">Ver más<ExternalLink size={12} aria-hidden="true" /></a>}
                       </li>
                     ))}
                   </ul>
@@ -82,7 +83,7 @@ export default function TerritorioDrawer({ op, onClose, onGallery, placement = '
               )}
               {op.links?.otros?.length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  {op.links.otros.map((u) => { const [, I, lb] = OTROS.find(([rx]) => rx.test(u)) ?? [null, ExternalLink, 'Red social']; return <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="ring-focus tap inline-flex items-center gap-1.5 rounded-full px-3.5 text-sm t-main" style={{ background: 'rgb(245 242 233 / .08)' }}><I width={15} height={15} />{lb}</a>; })}
+                  {op.links.otros.map(safeHref).filter(Boolean).map((u) => { const [, I, lb] = OTROS.find(([rx]) => rx.test(u)) ?? [null, ExternalLink, 'Red social']; return <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="ring-focus tap inline-flex items-center gap-1.5 rounded-full px-3.5 text-sm t-main" style={{ background: 'rgb(245 242 233 / .08)' }}><I width={15} height={15} />{lb}</a>; })}
                 </div>
               )}
             </div>

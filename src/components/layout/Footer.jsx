@@ -16,11 +16,11 @@ export default function Footer() {
           </div>
           <nav aria-label="Secciones">
             <p className="hud-label t-muted">Explora</p>
-            <ul className="mt-3 space-y-2 text-sm">{navLinks(bySection).map(([id, , label]) => <li key={id}><a href={`#${id}`} className="ring-focus t-main hover:underline">{label}</a></li>)}</ul>
+            <ul className="mt-2 text-sm">{navLinks(bySection).map(([id, , label]) => <li key={id}><a href={`#${id}`} className="ring-focus inline-flex min-h-[44px] min-w-[44px] items-center t-main hover:underline">{label}</a></li>)}</ul>
           </nav>
           <div>
             <p className="hud-label t-muted">Contacto</p>
-            {WA && <a href={`https://wa.me/${WA}?text=${encodeURIComponent('Hola Corpotur, quiero información sobre Manaure.')}`} target="_blank" rel="noopener noreferrer" className="bg-accent ring-focus mt-3 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition hover:brightness-110"><MessageCircle size={16} aria-hidden="true" />Escríbenos</a>}
+            {WA && <a href={`https://wa.me/${WA}?text=${encodeURIComponent('Hola Corpotur, quiero información sobre Manaure.')}`} target="_blank" rel="noopener noreferrer" className="bg-accent ring-focus tap mt-3 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition hover:brightness-110"><MessageCircle size={16} aria-hidden="true" />Escríbenos</a>}
           </div>
         </div>
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-xs t-muted border-amb">

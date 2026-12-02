@@ -1,3 +1,4 @@
+import { safeMediaUrl } from './safe';
 // Resolución de medios de public/Fotos (GitHub Pages y localhost) + enlaces de Drive/URL externas.
 // El manifiesto lo genera vite.config.js con los nombres REALES; aquí se normalizan espacios, tildes, mayúsculas,
 // guiones y extensiones para que lo escrito en el Sheet coincida con el archivo.
@@ -57,7 +58,7 @@ export function resolveFile(folder, name, { kind } = {}) {
   let n = String(name ?? '').trim(); if (!n) return null;
   const id = driveId(n);
   if (id) return { url: driveThumb(id), type: 'image', name: id, remote: true };
-  if (isRemote(n)) return { url: n, type: remoteType(n), name: n, remote: true };
+  if (isRemote(n)) { const u = safeMediaUrl(n); return u ? { url: u, type: remoteType(n), name: n, remote: true } : null; }
   let f = folder ?? '';
   if (n.includes('/')) { const parts = n.split('/').filter(Boolean); n = parts.pop(); f = parts.join('/'); }
   const key = nk(stemOf(n)); if (!key) return null;

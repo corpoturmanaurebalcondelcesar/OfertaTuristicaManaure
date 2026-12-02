@@ -2,9 +2,10 @@ import { AlertTriangle, RefreshCw } from 'lucide-react';
 import useDTIData from '../../hooks/useDTIData';
 
 /** Botón discreto para releer la hoja + aviso si la conexión falla (se muestra la última versión guardada). */
-export default function SheetStatus({ className = '' }) {
+export default function SheetStatus({ className = '', compact = false }) {
   const { loading, error, origin, refresh } = useDTIData();
   const fail = !!error && origin !== 'hoja';
+  if (compact && !fail) return null; // en secciones: solo aparece si hay que avisar
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`}>
       <button type="button" onClick={() => refresh()} disabled={loading} aria-label="Actualizar datos desde la hoja de CORPTUR" title="Actualizar"

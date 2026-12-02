@@ -8,6 +8,7 @@ import TerritorioDrawer from '../ui/TerritorioDrawer';
 import IndicadoresDTI from '../ui/IndicadoresDTI';
 import CanalesDTI from '../ui/CanalesDTI';
 import SmartImg from '../ui/SmartImg';
+import SheetStatus from '../ui/SheetStatus';
 import { PRIORITY, useAmbientClaim } from '../../hooks/useAmbientPalette';
 
 const mq = (q) => typeof window !== 'undefined' && window.matchMedia?.(q).matches;
@@ -129,6 +130,7 @@ export default function TerritorioDTI({ onOpen }) {
           <p className="mt-3 text-base leading-relaxed t-muted sm:text-lg">Cada tótem es un oferente activo de Manaure, ubicado en su piso ecológico. Tócalo para ver sus experiencias y escribirle directo por WhatsApp.</p>
         </header>
 
+        <SheetStatus compact className="mb-4" />
         <IndicadoresDTI stats={stats} />
 
         {/* Barra superior: vista, zona, totales */}

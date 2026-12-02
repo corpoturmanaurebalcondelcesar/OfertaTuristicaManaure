@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with: { lfs: true }
+        with: { lfs: true, persist-credentials: false } # el token no queda en .git/config del runner
 
       # Si el proyecto quedó dentro de una subcarpeta (p. ej. proj/), se detecta y se trabaja desde ahí.
       - name: Ubicar package.json
@@ -28,12 +28,12 @@ jobs:
           echo "Proyecto en: $DIR"
 
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 22 }
 
       # npm ci falla si el lockfile se generó en Windows/Mac sin los binarios nativos de Linux (rollup, lightningcss, oxide).
       - name: Instalar dependencias
         working-directory: ${{ steps.root.outputs.dir }}
-        run: npm ci --no-audit --no-fund || (echo "::warning::npm ci falló; reinstalando sin lockfile" && rm -rf node_modules package-lock.json && npm install --no-audit --no-fund)
+        run: npm ci --no-fund --ignore-scripts || (echo "::warning::npm ci falló; reinstalando sin lockfile" && rm -rf node_modules package-lock.json && npm install --no-fund --ignore-scripts)
 
       - name: Configurar Pages
         id: pages

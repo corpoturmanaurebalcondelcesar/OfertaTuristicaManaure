@@ -1,10 +1,11 @@
 import { Globe, Phone } from 'lucide-react';
 import { Instagram, WhatsApp } from './Marcas';
+import { safeHref } from '../../lib/safe';
 
 const base = 'ring-focus tap inline-flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[0.98]';
 /** Botones de conversión: WhatsApp (primario) · Instagram · Reservar/Web. size: 'lg' (drawer) | 'sm' (tarjetas). */
 export default function CanalesDTI({ op, size = 'lg', className = '' }) {
-  const l = op.links ?? {}, pad = size === 'lg' ? 'px-5 py-3 text-[15px]' : 'px-3.5 py-2 text-sm';
+  const L = op.links ?? {}, l = { whatsapp: safeHref(L.whatsapp), instagram: safeHref(L.instagram), bookingOrWeb: safeHref(L.bookingOrWeb), phone: L.phone }, pad = size === 'lg' ? 'px-5 py-3 text-[15px]' : 'px-3.5 py-2 text-sm';
   const web = l.bookingOrWeb, isBooking = /airbnb|hotelsync|tripadvisor|booking/i.test(web || '');
   const tel = !l.whatsapp && l.phone ? l.phone.replace(/[^\d+]/g, '') : '';
   if (!l.whatsapp && !l.instagram && !web && !tel) return null;
@@ -25,7 +26,7 @@ export default function CanalesDTI({ op, size = 'lg', className = '' }) {
           <Globe size={18} aria-hidden="true" />{isBooking ? 'Reservar' : 'Sitio web'}
         </a>
       )}
-      {tel && <a href={`tel:${tel}`} className={`${base} ${pad} flex-1 t-main`} style={{ background: 'rgb(245 242 233 / .1)' }}><Phone size={17} aria-hidden="true" />Llamar</a>}
+      {tel && safeHref(`tel:${tel}`) && <a href={safeHref(`tel:${tel}`)} className={`${base} ${pad} flex-1 t-main`} style={{ background: 'rgb(245 242 233 / .1)' }}><Phone size={17} aria-hidden="true" />Llamar</a>}
     </div>
   );
 }

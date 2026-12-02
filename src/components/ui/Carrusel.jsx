@@ -73,7 +73,7 @@ export default function Carrusel({ slides, children }) {
           <motion.div key={s.id} custom={dir} variants={curtain} initial="enter" animate="center" exit={{ zIndex: 0, transition: { duration: 1.2 } }} transition={{ duration: 1.15, ease: EASE }}
             className="absolute inset-0 z-10" drag={n > 1 ? 'x' : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.08} onDragEnd={(_, { offset, velocity }) => (Math.abs(offset.x) > 60 || Math.abs(velocity.x) > 400) && go(offset.x < 0 ? 1 : -1)}>
             <motion.div className="h-full w-full" initial={{ scale: reduce ? 1 : 1.18, filter: reduce ? 'none' : 'blur(8px) saturate(1.4)' }} animate={{ scale: 1.04, filter: 'blur(0px) saturate(1.05)' }} transition={{ scale: { duration: reduce ? 0 : SLIDE_MS / 1000 + 1.4, ease: 'linear' }, filter: { duration: 1.2 } }}>
-              <SmartImg media={slideImage(s)} lazy={false} alt={s.title} className="h-full w-full object-cover" />
+              <SmartImg media={slideImage(s)} fallback={s} lazy={false} alt={s.title} className="h-full w-full object-cover" />
             </motion.div>
           </motion.div>
         </AnimatePresence>

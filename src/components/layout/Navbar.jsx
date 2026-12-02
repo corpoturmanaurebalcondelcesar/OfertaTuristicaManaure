@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, X } from 'lucide-react';
+import { Menu, Search, X } from 'lucide-react';
+import { openSearch } from '../ui/BuscadorDTI';
 import useDTIData from '../../hooks/useDTIData';
 
 export const NAV = [
@@ -43,7 +44,12 @@ export default function Navbar() {
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="menu-movil" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} className="ring-focus tap ml-auto grid place-items-center rounded-full t-main lg:hidden" style={{ background: 'rgb(245 242 233 / .1)' }}>
+        <button type="button" onClick={() => { setOpen(false); openSearch(); }} aria-label="Buscar experiencias, lugares y oferentes" aria-keyshortcuts="Control+K Meta+K"
+          className="ring-focus tap ml-auto inline-flex shrink-0 items-center gap-2 rounded-full px-3 text-sm t-muted transition hover:brightness-150 lg:ml-2 lg:pr-2" style={{ background: 'rgb(245 242 233 / .08)', boxShadow: 'inset 0 0 0 1px rgb(245 242 233 / .12)' }}>
+          <Search size={18} className="t-main" aria-hidden="true" /><span className="hidden xl:inline">Buscar</span>
+          <kbd className="hidden rounded-md border border-white/15 px-1.5 font-mono text-[10px] xl:inline">Ctrl K</kbd>
+        </button>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="menu-movil" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} className="ring-focus tap grid place-items-center rounded-full t-main lg:hidden" style={{ background: 'rgb(245 242 233 / .1)' }}>
           {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
         </button>
       </nav>

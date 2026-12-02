@@ -103,3 +103,27 @@ export const foto = (ref, w = 1600) => {
   if (isRemote(ref)) return ref;
   return resolveFile('', ref)?.url ?? fotoUrl(ref);
 };
+
+/* ───────── Audios de aves: emparejamiento robusto por nombre ───────── */
+const AUDIO_EXT = /\.(mp3|wav|ogg|m4a|aac|oga|opus)$/i;
+const STOP_AUDIO = new Set(['canto', 'audio', 'sonido', 'del', 'de', 'la', 'el', 'los', 'las', 'y']);
+const toks = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOP_AUDIO.has(w));
+/**
+ * Ave → archivo de audio cuyo nombre corresponde (ignora mayúsculas, tildes, espacios/guiones/guiones bajos y extensión).
+ * Coincide por nombre común completo, por nombre científico (Género especie) o por todas las palabras clave del nombre.
+ */
+export function findAudio({ title = '', shortDescription = '', folder = '' } = {}) {
+  const audios = FILES.filter((f) => f.type === 'audio' || AUDIO_EXT.test(f.file));
+  if (!audios.length || !title) return null;
+  const inFolder = folder ? audios.filter((a) => folderMatches(folder).includes(a.fk)) : [];
+  const tk = nk(title), tt = toks(title);
+  const sci = (`${title} ${shortDescription}`.match(/\b([A-Z][a-z]{3,})\s([a-z]{4,})\b/) || []).slice(1).join(' ');
+  const sk = nk(sci);
+  for (const pool of [inFolder, audios]) {
+    const hit = pool.find((a) => a.sk === tk) || pool.find((a) => tk.length >= 5 && (a.sk.startsWith(tk) || a.sk.includes(tk)))
+      || (sk && pool.find((a) => a.sk.includes(sk)))
+      || (tt.length && pool.find((a) => { const at = new Set(toks(a.file)); return tt.every((w) => at.has(w) || [...at].some((x) => x.startsWith(w) || w.startsWith(x))); }));
+    if (hit) return pub(hit);
+  }
+  return null;
+}

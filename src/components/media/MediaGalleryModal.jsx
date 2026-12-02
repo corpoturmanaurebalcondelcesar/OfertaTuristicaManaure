@@ -75,10 +75,10 @@ export default function MediaGalleryModal({ item, onClose }) {
                 {n > 0 ? (
                   <AnimatePresence mode="wait">
                     <motion.div key={cur?.url} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="grid h-full w-full place-items-center">
-                      {cur?.type === 'video' ? <video src={`${cur.url}#t=0.1`} controls playsInline preload="metadata" aria-label={`${item.title}, video ${i + 1} de ${n}`} className="max-h-[62svh] w-full object-contain" /> : <SmartImg media={cur} lazy={false} alt={`${item.title}, foto ${i + 1} de ${n}`} className="max-h-[62svh] w-auto max-w-full object-contain" />}
+                      {cur?.type === 'video' ? <video src={`${cur.url}#t=0.1`} controls playsInline preload="metadata" aria-label={`${item.title}, video ${i + 1} de ${n}`} className="max-h-[62svh] w-full object-contain" /> : <SmartImg media={cur} fallback={item} lazy={false} alt={`${item.title}, foto ${i + 1} de ${n}`} className="max-h-[62svh] w-auto max-w-full object-contain" />}
                     </motion.div>
                   </AnimatePresence>
-                ) : <p className="t-muted">Aún no hay fotos para este lugar.</p>}
+                ) : <SmartImg fallback={item} lazy={false} alt={item.title} className="max-h-[62svh] w-auto max-w-full object-contain" />}
                 {n > 1 && (<>
                   <button type="button" onClick={() => go(-1)} aria-label="Anterior" className="glass-chip ring-focus absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full t-main"><ChevronLeft aria-hidden="true" /></button>
                   <button type="button" onClick={() => go(1)} aria-label="Siguiente" className="glass-chip ring-focus absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full t-main"><ChevronRight aria-hidden="true" /></button>
@@ -90,7 +90,7 @@ export default function MediaGalleryModal({ item, onClose }) {
                   {files.map((f, k) => (
                     <li key={f.url} className="shrink-0">
                       <button type="button" onClick={() => setI(k)} aria-label={`Ir al medio ${k + 1}`} aria-current={k === i} className={`ring-focus block h-16 w-16 overflow-hidden rounded-xl transition ${k === i ? 'opacity-100' : 'opacity-55 hover:opacity-90'}`} style={{ outline: k === i ? '2px solid rgb(var(--amb-accent-rgb))' : '2px solid transparent', outlineOffset: 2 }}>
-                        <SmartImg media={f} alt="" badge className="h-full w-full object-cover" />
+                        <SmartImg media={f} fallback={item} alt="" badge className="h-full w-full object-cover" />
                       </button>
                     </li>
                   ))}

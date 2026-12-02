@@ -47,8 +47,8 @@ export default function TerritorioDrawer({ op, onClose, onGallery, placement = '
               </ul>
               {op.cover && (
                 <button type="button" onClick={() => onGallery?.(op)} className="ring-focus group relative block w-full overflow-hidden rounded-2xl">
-                  <SmartImg media={op.cover} alt={`Foto de ${op.title}`} className="aspect-[16/9] w-full object-cover transition duration-500 group-hover:scale-105" />
-                  {op.files?.length > 1 && <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white"><Images size={13} aria-hidden="true" />{op.files.length}</span>}
+                  <SmartImg media={op.cover} fallback={op} alt={`Foto de ${op.title}`} className="aspect-[16/9] w-full object-cover transition duration-500 group-hover:scale-105" />
+                  {op.files?.filter((f) => !f.fallback).length > 1 && <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white"><Images size={13} aria-hidden="true" />{op.files.length}</span>}
                 </button>
               )}
               {op.shortDescription && <p className="text-[15px] leading-relaxed t-main">{op.shortDescription}</p>}

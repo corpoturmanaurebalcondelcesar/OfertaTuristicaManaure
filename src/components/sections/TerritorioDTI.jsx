@@ -36,7 +36,7 @@ function OperatorCard({ op, onSelect }) {
   return (
     <li className="glass flex flex-col overflow-hidden rounded-3xl">
       <button type="button" onClick={() => onSelect(op.id)} className="ring-focus flex gap-3 p-3 text-left">
-        <SmartImg media={op.cover} alt="" className="h-24 w-24 shrink-0 rounded-2xl object-cover sm:h-28 sm:w-28" />
+        <SmartImg media={op.cover} fallback={op} alt="" className="h-24 w-24 shrink-0 rounded-2xl object-cover sm:h-28 sm:w-28" />
         <span className="min-w-0 flex-1 py-0.5">
           <span className="text-xs font-semibold" style={{ color: v.color }}><span aria-hidden="true">{v.emoji} </span>{v.label}</span>
           <span className="mt-0.5 block font-display text-xl font-bold leading-tight t-main">{op.title}</span>
@@ -101,6 +101,15 @@ export default function TerritorioDTI({ onOpen }) {
     window.addEventListener('popstate', pop); window.addEventListener('keydown', key);
     return () => { html.style.overflow = prev; window.removeEventListener('popstate', pop); window.removeEventListener('keydown', key); if (history.state?.dtiExplore) history.back(); };
   }, [explore]);
+  // Buscador → ficha del oferente (mapa o lista)
+  useEffect(() => {
+    const f = (e) => {
+      const id = e.detail; setCat('all'); setZone('all'); setSel(id); setTouched(true);
+      section.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+      if (view === 'mapa' && api.current) { setStarted(true); setTimeout(() => api.current?.focusNode(id), reduce ? 0 : 600); }
+    };
+    window.addEventListener('dti:select', f); return () => window.removeEventListener('dti:select', f);
+  }, [view, reduce]);
   // "Directorio" desde el Hero
   useEffect(() => { const f = (e) => { setView(e.detail === 'lista' ? 'lista' : 'mapa'); section.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }; window.addEventListener('dti:view', f); return () => window.removeEventListener('dti:view', f); }, [reduce]);
 

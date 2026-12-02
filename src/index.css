@@ -59,3 +59,8 @@ input[type="range"].seek::-moz-range-thumb { width: 14px; height: 14px; border-r
 .tap { min-height: 44px; min-width: 44px; }
 @media (max-width: 767px) { input, select, textarea { font-size: 16px !important; } }
 @media (prefers-reduced-motion: reduce) { .dti-panel { transition: none; } }
+
+/* Resaltado de la tarjeta encontrada por el buscador */
+@keyframes search-flash { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--amb-accent-rgb) / 0); } 20%, 60% { box-shadow: 0 0 0 3px rgb(var(--amb-accent-rgb) / .9), 0 0 60px -10px rgb(var(--amb-accent-rgb)); } }
+.search-flash { border-radius: 1.5rem; animation: search-flash 2.2s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .search-flash { animation: none; box-shadow: 0 0 0 3px rgb(var(--amb-accent-rgb)); } }

@@ -10,7 +10,7 @@ export default function Aves({ onOpen }) {
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           {singers.map((b) => (
             <div key={b.id} className="flex items-center gap-4">
-              <SmartImg media={b.cover} alt={b.title} className="hidden h-24 w-24 shrink-0 rounded-2xl object-cover sm:block" />
+              <SmartImg media={b.cover} fallback={b} alt={b.title} className="hidden h-24 w-24 shrink-0 rounded-2xl object-cover sm:block" />
               <AudioBirdPlayer audio={b.audio} title={b.title} className="flex-1" />
             </div>
           ))}

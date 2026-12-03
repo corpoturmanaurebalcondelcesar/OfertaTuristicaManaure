@@ -21,12 +21,23 @@ export function parseCSV(t) {
   return rows.filter((x) => x.some((v) => v.trim() !== ''));
 }
 
-/** Filas → objetos con claves normalizadas (duplicadas: clave_2, clave_3…). */
+/**
+ * Filas → objetos con claves normalizadas (duplicadas: clave_2, clave_3…).
+ * El arreglo resultante lleva `headers` (no enumerable): { clave → encabezado original } para mostrar
+ * cada columna con el nombre exacto que tiene en la hoja (tildes, mayúsculas, unidades).
+ */
 export function toObjects(rows) {
   if (rows.length < 2) return [];
-  const seen = {};
-  const head = rows[0].map((h) => { const k = key(h) || 'col'; seen[k] = (seen[k] || 0) + 1; return seen[k] > 1 ? `${k}_${seen[k]}` : k; });
-  return rows.slice(1).map((r) => Object.fromEntries(head.map((k, i) => [k, (r[i] ?? '').trim()])));
+  const seen = {}, labels = {};
+  const head = rows[0].map((h) => {
+    const k0 = key(h) || 'col'; seen[k0] = (seen[k0] || 0) + 1;
+    const k = seen[k0] > 1 ? `${k0}_${seen[k0]}` : k0;
+    labels[k] = safeText(h, 120).replace(/\s+/g, ' ').trim();
+    return k;
+  });
+  const out = rows.slice(1).map((r) => Object.fromEntries(head.map((k, i) => [k, (r[i] ?? '').trim()])));
+  Object.defineProperty(out, 'headers', { value: labels, enumerable: false });
+  return out;
 }
 
 // Relleno que no es dato ("Por diligenciar", "No reportado", #N/A, #REF!, #ERROR!…) → vacío.

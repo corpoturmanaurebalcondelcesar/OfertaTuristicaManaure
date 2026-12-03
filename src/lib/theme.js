@@ -15,7 +15,7 @@ function apply() {
   const html = document.documentElement;
   html.dataset.theme = next;
   html.style.colorScheme = next === 'day' ? 'light' : 'dark';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'day' ? '#f8fafc' : '#0b1220');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'day' ? '#d7dde9' : '#0b1220');
   if (changed) listeners.forEach((f) => f());
 }
 

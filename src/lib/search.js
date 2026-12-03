@@ -44,7 +44,7 @@ export function buildIndex(items) {
       tags: [it.narrativeTag, ...(it.cats ?? [])].filter(Boolean).join(' '),
       place: [it.location, it.municipio, ZONES[it.zona]?.label].filter(Boolean).join(' '),
       products: (it.productos ?? it.offers ?? []).map((p) => `${p.nombre ?? p.title ?? ''} ${p.categoria ?? ''}`).join(' '),
-      text: [it.shortDescription, it.longDescription, it.vinculo, it.scientific, it.habitat, it.lugar].filter(Boolean).join(' '),
+      text: [it.shortDescription, it.longDescription, it.vinculo, it.scientific, it.english, it.otherNames, it.habitat, it.lugar, ...(Array.isArray(it.campos) ? it.campos.map((c) => c.value) : [])].filter(Boolean).join(' '),
     };
     return { it, t: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, [...new Set(tokenize(v))]])), titleFold: fold(it.title) };
   });

@@ -58,7 +58,7 @@ export default function Carrusel({ slides, children }) {
       </div>
 
       {/* Velo para legibilidad (sigue el tema: claro de día, oscuro de noche) */}
-      <div className="pointer-events-none absolute inset-0 -z-10" style={{ background: 'linear-gradient(to top, rgb(var(--amb-bg-rgb) / .96) 0%, rgb(var(--amb-bg-rgb) / .45) 40%, rgb(var(--amb-bg-rgb) / .08) 66%, rgb(var(--amb-bg-rgb) / .5) 100%), linear-gradient(90deg, rgb(var(--amb-bg-rgb) / .65), transparent 58%)' }} />
+      <div className="hero-veil pointer-events-none absolute inset-0 -z-10" />
 
       <div className="mx-auto flex w-full max-w-7xl flex-col justify-end gap-6 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-28 sm:px-6 sm:pb-10 lg:flex-row lg:items-end lg:justify-between lg:px-8">
         <div className="max-w-2xl" aria-live={running ? 'off' : 'polite'}>

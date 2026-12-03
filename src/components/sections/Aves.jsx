@@ -29,7 +29,7 @@ export default function Aves({ onOpen }) {
   const aves = useSection('Aves');
   const { avesOrigin } = useDTIData();
   const coarse = useMedia('(pointer: coarse)'), isMobile = useMedia('(max-width: 767px)');
-  const canvas = useRef(null), api = useRef(null), section = useRef(null), rail = useRef(null);
+  const canvas = useRef(null), overlay = useRef(null), api = useRef(null), section = useRef(null), rail = useRef(null);
   const [ready, setReady] = useState(false), [failed, setFailed] = useState(false), [started, setStarted] = useState(false);
   const [piso, setPiso] = useState('all'), [uicn, setUicn] = useState('all'), [familia, setFamilia] = useState('all');
   const [sel, setSel] = useState(null), [tip, setTip] = useState(null), [auto, setAuto] = useState(!reduce);
@@ -49,7 +49,7 @@ export default function Aves({ onOpen }) {
     try {
       s = createAvesScene(canvas.current, {
         reduced: !!reduce, isMobile: mq('(max-width: 767px)') || mq('(pointer: coarse)'), coarse: mq('(pointer: coarse)'), font: getComputedStyle(document.body).fontFamily,
-        onHover: (id, x, y) => setTip(id ? { id, x, y } : null), onPick: (id) => cb.current.pick(id),
+        onHover: (id, x, y) => setTip(id ? { id, x, y } : null), onPick: (id) => cb.current.pick(id), overlay: overlay.current,
       });
       api.current = s; s.syncTheme(); setReady(true);
     } catch (e) { console.warn('[Aves] WebGL no disponible', e); setFailed(true); }
@@ -143,9 +143,11 @@ export default function Aves({ onOpen }) {
       </div>
 
       <div className="relative mt-3">
-        <div className="glass-strong relative h-[min(80svh,780px)] min-h-[460px] overflow-hidden rounded-[2rem]">
+        <div className="glass-strong scene-stage relative h-[min(80svh,780px)] min-h-[460px] overflow-hidden rounded-[2rem]">
           <canvas ref={canvas} tabIndex={0} role="img" aria-label="Montaña 3D de aviturismo de la Serranía del Perijá. Desliza horizontalmente para girar; toca un punto para ver la especie. Teclado: flechas, más, menos y cero."
             className="absolute inset-0 h-full w-full outline-none" />
+          {/* Fotos externas que no admiten CORS (no pueden ir como textura WebGL): las sincroniza la escena sobre cada burbuja */}
+          <div ref={overlay} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden" />
 
           {/* Escala de pisos altitudinales */}
           {!failed && (
@@ -173,14 +175,15 @@ export default function Aves({ onOpen }) {
             <div className="glass pointer-events-none absolute z-10 max-w-[260px] -translate-x-1/2 -translate-y-full rounded-xl px-3 py-2 text-sm" style={{ left: tip.x, top: tip.y - 16 }}>
               <p className="font-semibold t-main">{tipAve.title}</p>
               <p className="text-xs italic t-accent">{tipAve.scientific}</p>
-              <p className="text-xs t-muted">{PISO[tipAve.piso]?.label}{tipAve.uicn ? ` · ${tipAve.uicn}` : ''}{tipAve.audio ? ' · 🔊 canto' : ''}</p>
+              <p className="text-xs t-muted">{PISO[tipAve.piso]?.label}{tipAve.uicn ? ` · ${tipAve.uicn}` : ''}{tipAve.audio ? ' · 🔊 canto' : ''}{tipAve.videos?.length ? ' · ▶ video' : ''}</p>
             </div>
           )}
 
           <AnimatePresence>
             {!started && ready && (
-              <motion.div exit={{ opacity: 0 }} transition={{ duration: 0.45 }} className="absolute inset-0 z-20 grid place-items-center p-6 text-center" style={{ background: 'linear-gradient(to top, rgb(var(--amb-bg-rgb) / .8), rgb(var(--amb-bg-rgb) / .15))' }}>
-                <div className="max-w-sm space-y-4">
+              <motion.div exit={{ opacity: 0 }} transition={{ duration: 0.45 }} className="absolute inset-0 z-20 grid place-items-center p-5 text-center" style={{ background: 'rgb(var(--amb-bg-rgb) / .35)' }}>
+                {/* Tarjeta sólida: el texto nunca queda sobre la montaña (legible en día y noche) */}
+                <div className="glass-strong max-w-sm space-y-4 rounded-3xl px-6 py-7">
                   <p className="font-display text-3xl font-bold leading-tight t-main sm:text-4xl">Del valle al páramo, especie por especie</p>
                   <p className="text-[15px] t-muted">{aves.length} especies en {pisos.length} pisos altitudinales{avesOrigin === 'hoja' ? ', directo desde la hoja de aves de CORPTUR' : ''}.</p>
                   <button type="button" onClick={start} className="bg-accent ring-focus tap inline-flex items-center gap-2 rounded-full px-6 font-semibold transition hover:brightness-110"><Telescope size={19} aria-hidden="true" />Explorar aves</button>

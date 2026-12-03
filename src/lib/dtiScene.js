@@ -427,7 +427,12 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
     setSheet: (v) => { if (sheet === v) return; sheet = v; if (lastFrame?.id) focusNode(lastFrame.id); },
     setExplore: (v) => { explore = v; canvas.style.touchAction = v ? 'none' : 'pan-y'; },
     setReduced: (v) => { reduced = v; redraw(); },
-    syncTheme: () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--amb-bg-rgb').trim().split(/\s+/).map(Number); if (v.length === 3 && v.every(Number.isFinite)) { scene.fog.color.setRGB(v[0] / 255, v[1] / 255, v[2] / 255, THREE.SRGBColorSpace); redraw(); } },
+    syncTheme: () => { // día: bruma lejana y tenue (la montaña conserva silueta y contraste) · noche: bruma cercana del color del cielo
+      const day = document.documentElement.dataset.theme !== 'night';
+      const v = day ? [238, 226, 216] : getComputedStyle(document.documentElement).getPropertyValue('--amb-bg-rgb').trim().split(/\s+/).map(Number);
+      if (v.length === 3 && v.every(Number.isFinite)) scene.fog.color.setRGB(v[0] / 255, v[1] / 255, v[2] / 255, THREE.SRGBColorSpace);
+      scene.fog.near = day ? 44 : 30; scene.fog.far = day ? 120 : 70; renderer.toneMappingExposure = day ? 0.98 : 1.05; redraw();
+    },
     dispose() {
       disposed = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', onVis);
       gsap.killTweensOf(V);

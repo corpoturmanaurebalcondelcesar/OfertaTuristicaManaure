@@ -58,9 +58,16 @@ export function listFolder(folder, kinds = ['image', 'video']) {
 /** (carpeta, nombre) → archivo real. `name`: con/sin extensión, otra extensión (.jpg vs .jpeg/.mp4), otra tilde/mayúscula, "Carpeta/Archivo" o enlace. */
 export function resolveFile(folder, name, { kind } = {}) {
   let n = String(name ?? '').trim(); if (!n) return null;
-  const id = driveId(n);
-  if (id) return { url: driveThumb(id), type: 'image', name: id, remote: true };
-  if (isRemote(n)) { const u = safeMediaUrl(n); return u ? { url: u, type: remoteType(n), name: n, remote: true } : null; }
+  // ID de Drive suelto (≥ 25 caracteres) solo si no es el nombre de un archivo local (p. ej. "Chingolo-comun-Zonotrichia-capensis")
+  const id = driveId(n) && (isRemote(n) || !FILES.some((x) => x.sk === nk(stemOf(n.split('/').pop())))) ? driveId(n) : null;
+  // Audio en Drive: descarga directa (el reproductor la transmite); imágenes → miniatura lh3.
+  if (id) return kind === 'audio' ? { url: `https://drive.google.com/uc?export=download&id=${id}`, type: 'audio', name: id, remote: true } : { url: driveThumb(id), type: 'image', name: id, remote: true };
+  if (isRemote(n)) {
+    const u = safeMediaUrl(n); if (!u) return null;
+    // Sin extensión reconocible y pedido como audio (p. ej. xeno-canto …/download, CDN de Macaulay) → se trata como audio.
+    const t = kind === 'audio' && !/\.(jpe?g|png|webp|avif|gif|svg|mp4|webm|mov|m4v)(\?|$)/i.test(n) ? 'audio' : remoteType(n);
+    return { url: u, type: t, name: n, remote: true };
+  }
   let f = folder ?? '';
   if (n.includes('/')) { const parts = n.split('/').filter(Boolean); n = parts.pop(); f = parts.join('/'); }
   const key = nk(stemOf(n)); if (!key) return null;

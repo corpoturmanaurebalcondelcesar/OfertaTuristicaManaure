@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { PISO, UICN } from './aves';
+import { resolveFile } from './fotos';
+import { fallbackFor } from './fallback';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -51,40 +53,49 @@ function labelTexture(text, font, sub = '') {
   if (sub) { g.font = `italic 500 24px ${font}`; g.lineWidth = 7; g.fillStyle = '#e9d9a8'; const y = 34 + lines.length * 38; g.strokeText(sub, w / 2, y); g.fillText(sub, w / 2, y); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { t, ratio: w / h };
 }
-/** Burbuja circular con la foto del ave y aro del color UICN; mientras carga (o si falla) muestra un ave estilizada. */
-function bubbleTexture(url, ring, onReady) {
-  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+const isCross = (u) => { try { return new URL(u, location.href).origin !== location.origin; } catch { return false; } };
+/**
+ * Miniatura redonda con la FOTO REAL del ave (columna de foto/imagen_url de la hoja → archivo local → foto de respaldo).
+ * · Prueba los candidatos en orden; las URL externas se piden con CORS (requisito de WebGL). Si la foto principal externa
+ *   no permite CORS, avisa con `onCorsFail(url)` para mostrarla como capa HTML sincronizada (igual que las píldoras).
+ * · Recorte circular centrado (ligeramente alto: cabeza del ave), aro del color UICN/piso y filete claro para nitidez.
+ * · Mientras carga: disco del color del aro (sin íconos genéricos). Devuelve { t, cancel } para liberar al desmontar.
+ */
+function bubbleTexture(cands, ring, { size = 512, maxAniso = 4, onReady, onCorsFail } = {}) {
+  const S = size, R = S / 2, RW = Math.round(S * 0.045), c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
   const frame = () => {
-    g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 6, 0, Math.PI * 2); g.lineWidth = 12; g.strokeStyle = ring; g.stroke(); g.restore();
+    g.beginPath(); g.arc(R, R, R - RW / 2 - 1, 0, Math.PI * 2); g.lineWidth = RW; g.strokeStyle = ring; g.stroke();
+    g.beginPath(); g.arc(R, R, R - RW - 1, 0, Math.PI * 2); g.lineWidth = Math.max(2, S / 128); g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke();
   };
   const placeholder = () => {
     g.clearRect(0, 0, S, S);
-    const gr = g.createRadialGradient(S * 0.4, S * 0.35, 10, S / 2, S / 2, S / 2); gr.addColorStop(0, '#2f6a49'); gr.addColorStop(1, '#122a1d');
-    g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 10, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
-    g.font = '110px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🐦', S / 2, S / 2 + 6);
-    frame(); t.needsUpdate = true;
+    const gr = g.createRadialGradient(R * 0.8, R * 0.7, R * 0.1, R, R, R); gr.addColorStop(0, `${ring}cc`); gr.addColorStop(1, '#1d3a2b');
+    g.beginPath(); g.arc(R, R, R - RW, 0, Math.PI * 2); g.fillStyle = gr; g.fill(); frame(); t.needsUpdate = true;
+  };
+  const draw = (img) => {
+    g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(R, R, R - RW, 0, Math.PI * 2); g.clip();
+    const iw = img.naturalWidth, ih = img.naturalHeight, k = Math.max(S / iw, S / ih), w = iw * k, h = ih * k;
+    g.drawImage(img, (S - w) / 2, Math.min(0, (S - h) * 0.42), w, h); g.restore(); frame(); t.needsUpdate = true;
   };
   placeholder();
-  if (url) {
-    const img = new Image();
-    if (/^https?:\/\//i.test(url) && !url.startsWith(location.origin)) img.crossOrigin = 'anonymous';
-    img.decoding = 'async';
-    img.onload = () => {
-      try {
-        g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 10, 0, Math.PI * 2); g.clip();
-        const k = Math.max(S / img.naturalWidth, S / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
-        g.drawImage(img, (S - w) / 2, (S - h) / 2, w, h); g.restore(); frame(); t.needsUpdate = true; onReady?.();
-      } catch { placeholder(); }
-    };
-    img.onerror = placeholder;
+  let i = 0, dead = false, img = null;
+  const next = () => {
+    if (dead || i >= cands.length) return;
+    const url = cands[i++], cross = isCross(url), first = i === 1;
+    img = new Image(); img.decoding = 'async';
+    if (cross) { img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer'; }
+    img.onload = () => { if (dead) return; try { draw(img); onReady?.(); } catch { next(); } };
+    img.onerror = () => { if (dead) return; if (cross && first) onCorsFail?.(url); next(); };
     img.src = url;
-  }
-  return t;
+  };
+  next();
+  return { t, cancel: () => { dead = true; if (img) { img.onload = img.onerror = null; img.src = ''; } } };
 }
 
 /* ───────── Escena ───────── */
-export function createAvesScene(canvas, { reduced = false, isMobile = false, coarse = false, font = 'system-ui, sans-serif', onHover, onPick } = {}) {
+export function createAvesScene(canvas, { reduced = false, isMobile = false, coarse = false, font = 'system-ui, sans-serif', onHover, onPick, overlay = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: true, powerPreference: isMobile ? 'low-power' : 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
   renderer.setClearColor(0x000000, 0);
@@ -191,7 +202,36 @@ export function createAvesScene(canvas, { reduced = false, isMobile = false, coa
   let birds = [], BY = new Map(), hits = [];
   const glowTex = glowTexture('217,160,67');
   const disposeObj = (o) => o.traverse((x) => { x.geometry?.dispose?.(); const m = x.material; if (m) (Array.isArray(m) ? m : [m]).forEach((mm) => { if (mm.map && mm.map !== glowTex && mm.map !== mistTex) mm.map.dispose(); mm.dispose(); }); });
-  function clearBirds() { birds.forEach((b) => { scene.remove(b.g); disposeObj(b.g); }); birds = []; BY = new Map(); hits = []; }
+  function clearBirds() {
+    birds.forEach((b) => { b.cancel?.(); b.dom?.remove(); scene.remove(b.g); disposeObj(b.g); }); // texturas, cargas pendientes y capas HTML
+    birds = []; BY = new Map(); hits = [];
+  }
+  /** Foto externa sin CORS: <img> HTML (como las píldoras) sobre la burbuja, en una capa que no recibe eventos. */
+  function domBubble(b, url, ring) {
+    if (!overlay || b.dom) return;
+    const el = document.createElement('img');
+    el.alt = ''; el.decoding = 'async'; el.referrerPolicy = 'no-referrer'; el.draggable = false; el.className = 'ave-bubble-dom';
+    el.style.borderColor = ring; el.style.opacity = '0';
+    el.onerror = () => { el.remove(); if (b.dom === el) b.dom = null; redraw(); };
+    el.src = url; overlay.appendChild(el); b.dom = el; redraw();
+  }
+  const tmpV = new THREE.Vector3();
+  /** Sincroniza las capas HTML con la burbuja 3D: posición, tamaño en perspectiva, opacidad y ocultación tras la montaña. */
+  function placeDom() {
+    const W = canvas.clientWidth, H = canvas.clientHeight, tanHalf = Math.tan((cam.fov * Math.PI) / 360);
+    for (const b of birds) {
+      const el = b.dom; if (!el) continue;
+      b.bubble.getWorldPosition(tmpV);
+      const d = tmpV.distanceTo(cam.position), px = (b.bubble.scale.x / (2 * d * tanHalf)) * H;
+      tmpV.project(cam);
+      const rl = Math.hypot(b.x, b.z), cx = cam.position.x - b.x, cz = cam.position.z - b.z, cl = Math.hypot(cx, cz) || 1;
+      const facing = rl < 1.5 ? 1 : (b.x * cx + b.z * cz) / (rl * cl); // < 0: el punto está del otro lado de la montaña
+      const op = tmpV.z < 1 && facing > -0.12 ? b.a * Math.min(1, (facing + 0.12) * 5) : 0;
+      el.style.width = el.style.height = `${px.toFixed(1)}px`; el.style.borderWidth = `${Math.max(2, px * 0.045).toFixed(1)}px`;
+      el.style.transform = `translate3d(${(((tmpV.x + 1) / 2) * W - px / 2).toFixed(1)}px, ${(((1 - tmpV.y) / 2) * H - px / 2).toFixed(1)}px, 0)`;
+      el.style.opacity = op.toFixed(3);
+    }
+  }
 
   /** Posición determinística: altura según rango altitudinal (o el centro del piso), ángulo por proporción áurea. */
   function layout(list) {
@@ -227,8 +267,15 @@ export function createAvesScene(canvas, { reduced = false, isMobile = false, coa
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.25, 6), poleM); pole.position.y = 0.62; pole.castShadow = !isMobile; body.add(pole);
       const baseM = new THREE.MeshBasicMaterial({ color: ring, transparent: true, opacity: 0.85 });
       const base = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 40), baseM); base.rotation.x = Math.PI / 2; base.position.y = 0.04; body.add(base);
-      const tex = bubbleTexture(a.cover?.type === 'image' ? a.cover.url : '', ring, redraw);
-      const bubM = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+      // Candidatos: fotos de la hoja (imagen_url, Drive, archivos de public/Fotos/Aves) y, al final, la foto de respaldo
+      const imgs = (a.files ?? []).filter((f) => f.type === 'image' && f.url);
+      // Respaldo local: foto de la especie en public/Fotos/Aves (por nombre) y, al final, la foto relacionada (nunca un ícono genérico)
+      const local = resolveFile('Aves', a.title, { kind: 'image' }), fb = fallbackFor(a);
+      const cands = [...new Set([...imgs.filter((f) => !f.fallback), local?.type === 'image' ? local : null, ...imgs.filter((f) => f.fallback), fb].filter(Boolean).map((f) => f.url))];
+      const hold = {};
+      const { t: tex, cancel } = bubbleTexture(cands, ring, { size: isMobile ? 320 : 512, maxAniso: Math.min(4, renderer.capabilities.getMaxAnisotropy()), onReady: redraw, onCorsFail: (url) => (hold.b ? domBubble(hold.b, url, ring) : (hold.pending = url)) });
+      // Foto sin tono cinematográfico ni bruma: colores reales y nítidos
+      const bubM = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false });
       const bubble = new THREE.Sprite(bubM); bubble.scale.set(1.05, 1.05, 1); bubble.position.y = 1.65; bubble.renderOrder = 6; body.add(bubble);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.35 })); glow.scale.set(2, 2, 1); glow.position.y = 1.65; body.add(glow);
       const { t, ratio } = labelTexture(a.title, font, a.scientific);
@@ -236,7 +283,8 @@ export function createAvesScene(canvas, { reduced = false, isMobile = false, coa
       const ls = isMobile ? 2.4 : 2.0; lbl.scale.set(ls, ls / ratio, 1); lbl.position.y = 2.55; lbl.renderOrder = 10; body.add(lbl);
       const hit = new THREE.Mesh(new THREE.SphereGeometry(coarse ? 0.95 : 0.7, 10, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1.55; hit.userData.id = a.id; body.add(hit); hits.push(hit);
       scene.add(root);
-      const b = { id: a.id, x: p.x, y, z: p.z, g: root, body, bubble, glow, lbl, mats: [poleM, baseM, bubM], a: 1, at: 1, lift: 0, lv: 0, ph: hash2(p.x, p.z) * 6.28 };
+      const b = { id: a.id, x: p.x, y, z: p.z, g: root, body, bubble, glow, lbl, mats: [poleM, baseM, bubM], a: 1, at: 1, lift: 0, lv: 0, ph: hash2(p.x, p.z) * 6.28, cancel, dom: null };
+      hold.b = b; if (hold.pending) domBubble(b, hold.pending, ring);
       birds.push(b); BY.set(a.id, b);
     });
     placeVeg(birds);
@@ -320,6 +368,7 @@ export function createAvesScene(canvas, { reduced = false, isMobile = false, coa
     raf = -1; // dentro del frame: redraw() no agenda otro rAF (evita bucles duplicados)
     const animating = frame(now); dirty = false; raf = 0;
     renderer.render(scene, cam);
+    if (overlay) placeDom();
     if ((animating || dirty) && visible && !document.hidden) raf = requestAnimationFrame(loop);
   }
 
@@ -389,7 +438,12 @@ export function createAvesScene(canvas, { reduced = false, isMobile = false, coa
     setReduced: (v) => { reduced = v; redraw(); },
     pisoY: (id) => pisoBounds(id),
     /** Color de bruma = fondo del tema (claro de día, oscuro de noche). */
-    syncTheme: () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--amb-bg-rgb').trim().split(/\s+/).map(Number); if (v.length === 3 && v.every(Number.isFinite)) { scene.fog.color.setRGB(v[0] / 255, v[1] / 255, v[2] / 255, THREE.SRGBColorSpace); redraw(); } },
+    syncTheme: () => { // día: bruma lejana y tenue (la montaña conserva silueta y contraste) · noche: bruma cercana del color del cielo
+      const day = document.documentElement.dataset.theme !== 'night';
+      const v = day ? [238, 226, 216] : getComputedStyle(document.documentElement).getPropertyValue('--amb-bg-rgb').trim().split(/\s+/).map(Number);
+      if (v.length === 3 && v.every(Number.isFinite)) scene.fog.color.setRGB(v[0] / 255, v[1] / 255, v[2] / 255, THREE.SRGBColorSpace);
+      scene.fog.near = day ? 44 : 30; scene.fog.far = day ? 120 : 70; renderer.toneMappingExposure = day ? 0.98 : 1.05; mists.forEach((s) => { s.material.opacity = day ? 0.07 : 0.17; }); redraw();
+    },
     dispose() {
       disposed = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', onVis);
       gsap.killTweensOf(V);

@@ -33,5 +33,30 @@ La hoja de Google debe estar compartida como *Cualquier persona con el enlace: L
 Además de `Oferentes` y `ProductosOfrecidos`, puedes crear una pestaña **`Catalogo`** con columnas:
 `Seccion · Titulo · Categoria · Etiqueta · Descripcion · Ubicacion · Carpeta · Fotos · Audio · Video · Estado · Orden`
 
-`Seccion` admite: AtractivosTuristicos, Aves, OfertaAlojamientos, ServiciosDeportivos, LugaresRealismoMagico, HeroManaure.
+`Seccion` admite: AtractivosTuristicos, Aves, ServiciosDeportivos, LugaresRealismoMagico, HeroManaure.
 Si una sección tiene filas ahí, la hoja manda en esa sección (altas, ediciones y bajas se ven en ≤ 1 min); si no, se usa `src/data/` como respaldo.
+
+## Pestaña "Aves" (gid 1114895098)
+
+Encabezados libres: se reconocen por su contenido y **todas** las columnas con dato aparecen en la ficha del ave, con el nombre exacto de la columna.
+
+| Grupo en la ficha | Columnas reconocidas (ejemplos) |
+|---|---|
+| Cabecera | Nombre común (obligatoria), Nombre científico, Nombre en inglés, Otros nombres |
+| Dónde y cuándo verla | Dónde verla / Lugar / Sitio, Hábitat, Altitud (o Altitud mínima + máxima), Piso térmico, Temporada / Mejor hora, Latitud + Longitud |
+| Biología e identificación | Tamaño, Descripción del canto, Alimentación, Comportamiento, Reproducción |
+| Conservación | Estado de conservación (UICN), Endémica, Estatus (residente/migratoria), CITES, Amenazas |
+| Taxonomía | Orden, Familia, Género |
+| Notas para el observador | Observaciones, Dato curioso |
+| Otros datos | Cualquier otra columna no reconocida |
+| Fuente | Fuente, Créditos, Autor, Fotógrafo |
+
+Medios y enlaces:
+- **Foto**: nombre del archivo en `public/Fotos/Aves/`, enlace de Drive o URL `https://`. Varias separadas por `|`.
+  Columna `imagen_url` (o Foto / Imagen): su primera foto es la que aparece en la miniatura redonda del mapa 3D. Si el servidor de la imagen
+  no permite CORS (requisito de WebGL), la foto se muestra igual como capa HTML sobre la burbuja. Respaldo: foto de la especie en
+  `public/Fotos/Aves/` con el mismo nombre común. Una fórmula `=IMAGE()` no sirve: la hoja exporta la celda vacía; escribir la URL en texto.
+- **Canto**: archivo local (`.mp3`, `.wav`, `.ogg`, `.m4a`), URL directa, enlace de Drive, página de **xeno-canto** (`https://xeno-canto.org/123456`) o asset de **Macaulay Library**. Si no hay audio, la ficha lo indica.
+- **Video**: archivo local (`Carpeta/archivo.mp4`), `.mp4`/`.webm` directo, **YouTube**, **Vimeo** o **Google Drive**. Se reproduce dentro de la ficha (YouTube sin cookies) solo al pulsar ▶; otros sitios se abren en pestaña nueva.
+- **Páginas oficiales**: cualquier columna de enlace (Página eBird, Más información, Web…) o URL dentro de otra celda. Se abren con `target="_blank" rel="noopener noreferrer"`. Con nombre científico se añaden referencias de búsqueda (xeno-canto, iNaturalist, GBIF, Lista Roja UICN) que no estén ya en la hoja.
+- `Estado` = Inactivo / No / Oculto retira la especie de la web. `Orden` numérico = posición; texto = orden taxonómico.

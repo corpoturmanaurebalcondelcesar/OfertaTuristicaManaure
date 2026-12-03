@@ -1,6 +1,6 @@
 // Extracción de paleta desde una foto/video y derivación de tokens "ambient" con contraste garantizado, por tema:
 // · noche: fondos oscuros teñidos con el tono de la foto; texto casi blanco (≥ 9:1) y acentos ≥ 7:1 (AAA).
-// · día:   base clara (#f8fafc teñido apenas), superficies blancas; texto oscuro (≥ 12:1), apagado ≥ 6:1 y acentos ≥ 4.8:1 (AA).
+// · día:   amanecer en la montaña (cielo de alba, horizonte ámbar, cordillera); superficies blancas; contraste medido contra todo el cielo.
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const rgbToHsl = ([r, g, b]) => {
   r /= 255; g /= 255; b /= 255;
@@ -58,19 +58,34 @@ function analyze(data) {
 }
 
 const TEXT = [244, 247, 245];
-const BASE_DAY = [248, 250, 252]; // #f8fafc
-/** Paleta clara (modo día) con el matiz de la foto. */
+const BASE_DAY = [246, 239, 233]; // crema de alba (superficies "bg": chips, paneles de datos, velo de portada)
+const WHITE = [255, 255, 255];
+/** Colores efectivos del cielo de amanecer (src/index.css · .amb-dawn): cielo alto, rosado, durazno, horizonte ámbar
+ *  y la cordillera cercana compuesta sobre el horizonte (la superficie más oscura que puede quedar detrás de un texto). */
+export const DAWN = { top: [215, 221, 233], rose: [235, 226, 228], peach: [246, 220, 196], amber: [240, 204, 160], ridge: [214, 190, 172] };
+/**
+ * Paleta de día (amanecer en la montaña) con el matiz de la foto.
+ * El contraste se garantiza contra el fondo "bg" y contra TODAS las superficies del amanecer (cielo, horizonte ámbar,
+ * cordillera, resplandores): texto ≥ 13:1 sobre bg y ≥ 9.5:1 en el peor punto · apagado ≥ 7:1 / ≥ 5.6:1 ·
+ * acentos ≥ 5.5:1 / ≥ 4.6:1 (AA en todo el fondo, AAA sobre tarjetas y paneles).
+ */
 export function derivePaletteDay({ dom, sec }) {
   const [dh, ds] = dom;
   const sh = sec ? sec[0] : (dh + 0.09) % 1, ss = sec ? sec[1] : ds;
-  const bg = mix(BASE_DAY, hslToRgb([dh, 0.55, 0.9]), 0.1);
-  const bg2 = [255, 255, 255];
-  const text = ensureContrast(hslToRgb([dh, 0.3, 0.13]), bg, 12);
-  const muted = ensureContrast(hslToRgb([dh, 0.14, 0.36]), bg, 6);
-  const accent = ensureContrast(hslToRgb([dh, clamp(ds * 1.1, 0.55, 0.9), 0.38]), bg, 4.8);
-  const accent2 = ensureContrast(hslToRgb([sh, clamp(ss * 1.1, 0.55, 0.9), 0.38]), bg, 4.8);
-  const glow1 = hslToRgb([dh, 0.7, 0.84]), glow2 = hslToRgb([sh, 0.75, 0.86]), glow3 = hslToRgb([(dh + 0.12) % 1, 0.5, 0.9]);
-  const onAccent = contrast([255, 255, 255], accent) >= 4.5 ? [255, 255, 255] : [12, 18, 14];
+  const bg = mix(BASE_DAY, hslToRgb([dh, 0.35, 0.92]), 0.05);
+  const bg2 = WHITE;
+  const glow1 = hslToRgb([dh, 0.42, 0.88]), glow2 = hslToRgb([sh, 0.45, 0.9]), glow3 = hslToRgb([(dh + 0.12) % 1, 0.3, 0.92]);
+  const surfaces = [bg, bg2, ...Object.values(DAWN), mix(DAWN.peach, glow1, 0.35), mix(DAWN.amber, glow2, 0.35)];
+  const worst = (fg) => surfaces.reduce((m, x) => Math.min(m, contrast(fg, x)), Infinity);
+  const fit = (c, onBg, onAll) => {
+    for (let i = 0; i < 80 && (contrast(c, bg) < onBg || worst(c) < onAll); i++) { const [h, s, l] = rgbToHsl(c); c = hslToRgb([h, s, clamp(l - 0.01, 0, 1)]); }
+    return c;
+  };
+  const text = fit(hslToRgb([dh, 0.28, 0.11]), 13, 9.5);
+  const muted = fit(hslToRgb([dh, 0.16, 0.3]), 7, 5.6);
+  const accent = fit(hslToRgb([dh, clamp(ds * 1.1, 0.55, 0.85), 0.34]), 5.5, 4.6);
+  const accent2 = fit(hslToRgb([sh, clamp(ss * 1.1, 0.55, 0.85), 0.34]), 5.5, 4.6);
+  const onAccent = contrast(WHITE, accent) >= 4.5 ? WHITE : [12, 18, 14];
   return { bg, bg2, glow1, glow2, glow3, accent, accent2, onAccent, text, muted };
 }
 export function derivePalette({ dom, sec, avgL = 0.4 }) {
@@ -94,6 +109,19 @@ export function derivePalette({ dom, sec, avgL = 0.4 }) {
 const DEFAULT_STATS = { dom: [160 / 360, 0.6, 0.4], sec: [38 / 360, 0.7, 0.5], avgL: 0.4 };
 export const DEFAULTS = { night: derivePalette(DEFAULT_STATS), day: derivePaletteDay(DEFAULT_STATS) };
 export const DEFAULT_PALETTE = DEFAULTS.night;
+/**
+ * Color fijo de datos (piso térmico, UICN, vocación…) legible como TEXTO en el tema dado:
+ * día → oscurecido hasta ≥ 4.8:1 sobre blanco; noche → aclarado hasta ≥ 4.8:1 sobre la superficie oscura.
+ * El color original se conserva para puntos, bordes y fondos translúcidos.
+ */
+const inkCache = new Map();
+export function inkFor(hex, theme = 'day') {
+  const k = `${hex}|${theme}`; if (inkCache.has(k)) return inkCache.get(k);
+  const m = String(hex).match(/^#?([0-9a-f]{6})$/i); if (!m) return hex;
+  const c = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  const out = toHex(ensureContrast(c, theme === 'day' ? WHITE : [20, 44, 32], 4.8));
+  inkCache.set(k, out); return out;
+}
 /** Paleta para un análisis de foto y un tema ('day' | 'night'). */
 export const paletteFor = (stats, theme = 'night') => (stats ? (theme === 'day' ? derivePaletteDay(stats) : derivePalette(stats)) : DEFAULTS[theme] ?? DEFAULTS.night);
 export const mixPalettes = (a, b, t) => Object.fromEntries(Object.keys(b).map((k) => [k, mix(a[k], b[k], t)]));

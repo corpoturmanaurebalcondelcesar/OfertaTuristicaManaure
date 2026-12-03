@@ -14,6 +14,8 @@ const CSP = [
   "font-src 'self'", // fuentes alojadas en la app (@fontsource)
   "img-src 'self' data: blob: https:", // fotos locales, Drive/Googleusercontent y URLs https de la hoja
   "media-src 'self' blob: https:",
+  // Videos de muestra de aves (iframe aislado con sandbox, solo tras pulsar ▶): YouTube sin cookies, Vimeo y Google Drive
+  "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com",
   "connect-src 'self' https://docs.google.com https://*.googleusercontent.com",
   "worker-src 'self' blob:",
   "object-src 'none'",

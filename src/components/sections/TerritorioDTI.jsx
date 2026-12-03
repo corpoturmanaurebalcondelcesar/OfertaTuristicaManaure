@@ -12,6 +12,8 @@ import SheetStatus from '../ui/SheetStatus';
 import { scrollToEl } from '../../lib/smoothScroll';
 import { subscribeTheme } from '../../lib/theme';
 import { morph } from '../../lib/viewTransitions';
+import { inkFor } from '../../lib/palette';
+import useTheme from '../../hooks/useTheme';
 import { PRIORITY, useAmbientClaim } from '../../hooks/useAmbientPalette';
 
 const mq = (q) => typeof window !== 'undefined' && window.matchMedia?.(q).matches;
@@ -36,13 +38,13 @@ function CategoryBar({ cat, setCat, className = '' }) {
 }
 
 function OperatorCard({ op, onSelect }) {
-  const v = VOCATION[op.vocacion] ?? VOCATION.ecoturismo_guianza, price = desde(op);
+  const v = VOCATION[op.vocacion] ?? VOCATION.ecoturismo_guianza, price = desde(op), { theme } = useTheme();
   return (
     <li className="glass flex flex-col overflow-hidden rounded-3xl">
       <button type="button" onClick={() => onSelect(op.id)} className="ring-focus flex gap-3 p-3 text-left">
         <span data-vt={`tl:${op.id}`} className="block h-24 w-24 shrink-0 overflow-hidden rounded-2xl sm:h-28 sm:w-28"><SmartImg media={op.cover} fallback={op} alt="" className="h-full w-full object-cover" /></span>
         <span className="min-w-0 flex-1 py-0.5">
-          <span className="text-xs font-semibold" style={{ color: v.color }}><span aria-hidden="true">{v.emoji} </span>{v.label}</span>
+          <span className="text-xs font-semibold" style={{ color: inkFor(v.color, theme) }}><span aria-hidden="true">{v.emoji} </span>{v.label}</span>
           <span className="mt-0.5 block font-display text-xl font-bold leading-tight t-main">{op.title}</span>
           <span className="mt-1 block truncate text-sm t-muted">{ZONES[op.zona]?.label}{op.location ? ` · ${op.location}` : ''}</span>
           <span className="mt-1 block text-sm t-muted">{op.productos.length ? `${op.productos.length} experiencia${op.productos.length > 1 ? 's' : ''}` : 'Consultar experiencias'}{price && <strong className="t-accent"> · {price}</strong>}</span>
@@ -158,7 +160,7 @@ export default function TerritorioDTI({ onOpen }) {
 
         <div className={`relative mt-3 ${view === 'mapa' ? '' : 'hidden'}`}>
           {/* Escenario 3D */}
-          <div ref={stage} className={explore ? 'fixed inset-0 z-[60] h-[100dvh] w-full' : 'glass-strong relative h-[min(78svh,760px)] min-h-[440px] overflow-hidden rounded-[2rem]'}
+          <div ref={stage} className={explore ? 'fixed inset-0 z-[60] h-[100dvh] w-full' : 'glass-strong scene-stage relative h-[min(78svh,760px)] min-h-[440px] overflow-hidden rounded-[2rem]'}
             style={explore ? { background: 'rgb(var(--amb-bg-rgb))' } : undefined}>
             <canvas ref={canvas} tabIndex={0} role="img" aria-label="Mapa 3D de oferentes turísticos de Manaure. Desliza horizontalmente para girar; toca un tótem para ver su ficha. Teclado: flechas, más, menos y cero."
               className="absolute inset-0 h-full w-full outline-none" />

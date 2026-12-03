@@ -5,6 +5,8 @@ import CanalesDTI from './CanalesDTI';
 import { Facebook, Tiktok, Youtube } from './Marcas';
 import { VOCATION, ZONES } from '../../lib/zonas';
 import { safeHref } from '../../lib/safe';
+import { inkFor } from '../../lib/palette';
+import useTheme from '../../hooks/useTheme';
 
 const OTROS = [[/facebook|fb\.com/i, Facebook, 'Facebook'], [/tiktok/i, Tiktok, 'TikTok'], [/youtu/i, Youtube, 'YouTube']];
 
@@ -14,6 +16,7 @@ const OTROS = [[/facebook|fb\.com/i, Facebook, 'Facebook'], [/tiktok/i, Tiktok, 
  */
 export default function TerritorioDrawer({ op, onClose, onGallery, placement = 'absolute' }) {
   const open = !!op, closeRef = useRef(null), drag = useRef(null), panel = useRef(null), openedAt = useRef(0);
+  const { theme } = useTheme();
   useEffect(() => { if (open) openedAt.current = performance.now(); }, [open]);
   useEffect(() => { if (!open) return; const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); const t = setTimeout(() => closeRef.current?.focus({ preventScroll: true }), 80); return () => { window.removeEventListener('keydown', k); clearTimeout(t); }; }, [open, onClose]);
   // Deslizar hacia abajo el handle cierra el sheet
@@ -28,14 +31,14 @@ export default function TerritorioDrawer({ op, onClose, onGallery, placement = '
       <div aria-hidden="true" onPointerDown={(e) => { if (e.timeStamp - openedAt.current > 350) onClose(); }} className={`fixed inset-0 z-[68] bg-black/45 transition-opacity duration-300 md:hidden ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`} />
       <aside ref={panel} role="dialog" aria-modal="false" aria-label={op ? `Ficha de ${op.title}` : 'Ficha del oferente'} data-open={open} inert={open ? undefined : ''}
         className={`dti-panel fixed inset-x-0 bottom-0 z-[70] flex max-h-[72dvh] flex-col rounded-t-[1.75rem] md:left-auto md:max-h-none md:w-[420px] md:rounded-none md:rounded-l-[1.75rem] ${pos} ${open ? 'translate-y-0 md:translate-x-0' : 'translate-y-full md:translate-y-0 md:translate-x-full'}`}
-        style={{ background: 'rgb(var(--amb-bg-2-rgb) / .97)', boxShadow: '0 -20px 60px -20px rgb(0 0 0 / .7)', borderTop: '1px solid rgb(var(--amb-text-rgb) / .12)' }}>
+        style={{ background: 'rgb(var(--amb-bg-2-rgb) / .97)', boxShadow: '0 -20px 60px -20px rgb(var(--shadow-rgb) / .55)', borderTop: '1px solid rgb(var(--amb-text-rgb) / .12)' }}>
         {op && (
           <>
             <div className="shrink-0 touch-none px-5 pt-2 md:pt-4" onPointerDown={ds} onPointerMove={dm} onPointerUp={de} onPointerCancel={de}>
               <span className="mx-auto mb-2 block h-1.5 w-12 rounded-full bg-[rgb(var(--amb-text-rgb)/0.3)] md:hidden" aria-hidden="true" />
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `${v.color}26`, color: v.color === '#f5f2e9' ? '#f5f2e9' : v.color }}><span aria-hidden="true">{v.emoji}</span>{v.label}</p>
+                  <p className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `${v.color}26`, color: inkFor(v.color, theme) }}><span aria-hidden="true">{v.emoji}</span>{v.label}</p>
                   <h3 className="mt-2 font-display text-[1.9rem] font-bold leading-[1.05] t-main">{op.title}</h3>
                 </div>
                 <button ref={closeRef} type="button" onClick={onClose} aria-label="Cerrar ficha" className="ring-focus tap grid shrink-0 place-items-center rounded-full t-main" style={{ background: 'rgb(var(--amb-text-rgb) / .1)' }}><X size={20} aria-hidden="true" /></button>

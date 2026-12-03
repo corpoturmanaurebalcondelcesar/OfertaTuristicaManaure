@@ -13,19 +13,24 @@ export function playExclusive(el) {
   current = el;
   window.dispatchEvent(new CustomEvent('corptur:audio', { detail: el }));
   // Modo avión: pide el archivo completo (sin Range) una vez para que el Service Worker lo guarde (CacheFirst)
+  // Solo archivos propios (public/Fotos): los cantos externos no se descargan por fetch (CORS/CSP) y se reproducen en streaming.
   const src = el.currentSrc || el.src;
-  if (src && navigator.serviceWorker?.controller && !warmed.has(src)) { warmed.add(src); fetch(src).catch(() => warmed.delete(src)); }
+  if (src && el.tagName !== 'VIDEO' && navigator.serviceWorker?.controller && !warmed.has(src) && new URL(src, location.href).origin === location.origin) { warmed.add(src); fetch(src).catch(() => warmed.delete(src)); }
   return el.play();
 }
+/** Pausa cualquier canto en curso (p. ej. al abrir un video embebido, que no comparte el bus). */
+export const pauseAll = () => { current?.pause(); };
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) current?.pause(); });
 
 /** Reproductor integrado en la tarjeta del ave: play/pausa, ecualizador, progreso con búsqueda y tiempo.
- *  No se renderiza si el ave no tiene audio (o si el archivo no carga). Comparte el bus global: un canto a la vez. */
-export function AudioChip({ audio, title, className = '' }) {
+ *  Si el ave no tiene audio (o el archivo no carga) muestra `fallback` (por defecto nada). Comparte el bus global: un canto a la vez. */
+export function AudioChip({ audio, title, className = '', fallback = null, onError }) {
   const el = useRef(null);
   const [playing, setPlaying] = useState(false), [error, setError] = useState(false), [t, setT] = useState(0), [dur, setDur] = useState(0);
   useEffect(() => () => el.current?.pause(), []);
-  if (!audio?.url || error) return null;
+  useEffect(() => { setError(false); setT(0); setDur(0); setPlaying(false); }, [audio?.url]);
+  useEffect(() => { if (error) onError?.(); }, [error]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!audio?.url || error) return fallback;
   const stop = (e) => e.stopPropagation();
   const toggle = (e) => { stop(e); e.preventDefault(); const x = el.current; if (!x) return; if (x.paused) playExclusive(x).catch(() => setError(true)); else x.pause(); };
   const pct = dur ? Math.min(100, (t / dur) * 100) : 0;

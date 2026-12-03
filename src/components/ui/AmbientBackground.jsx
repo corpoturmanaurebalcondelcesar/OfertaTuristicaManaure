@@ -6,7 +6,7 @@ const wide = () => typeof window !== 'undefined' && window.matchMedia?.('(min-wi
 
 /**
  * Fondo global ligero (solo CSS: sin JS por frame).
- * · Día: base clara #f8fafc con haces de luz que se desplazan muy lento.
+ * · Día: amanecer en la montaña (gradientes de alba, sol en el horizonte, bruma y dos cordilleras en SVG), estático.
  * · Noche: cielo profundo con dos capas de estrellas (deriva + parpadeo suave).
  * Las capas se cruzan por opacidad según html[data-theme]; los tonos siguen la paleta de la foto activa (--amb-*).
  * En escritorio, la foto activa aparece muy difuminada (crossfade CSS de dos capas, sin animar filtros).
@@ -23,8 +23,9 @@ export default function AmbientBackground() {
   return (
     <div aria-hidden="true" className="amb-sky pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <div className="amb-day">
-        <div className="amb-beam amb-beam--1" />
-        <div className="amb-beam amb-beam--2" />
+        <div className="amb-ridge amb-ridge--far" />
+        <div className="amb-mist" />
+        <div className="amb-ridge amb-ridge--near" />
       </div>
       <div className="amb-night">
         <div className="amb-stars amb-stars--far" />

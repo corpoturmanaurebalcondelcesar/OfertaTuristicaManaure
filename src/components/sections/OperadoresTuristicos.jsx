@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import useInView from '../../hooks/useInView';
 import { MapPin, Package, Users } from 'lucide-react';
 import useDTIData from '../../hooks/useDTIData';
@@ -9,6 +9,8 @@ import SheetStatus from '../ui/SheetStatus';
 import { CATS, VOCATION, ZONES } from '../../lib/zonas';
 import { PRIORITY, useAmbientClaim, useAmbientHover } from '../../hooks/useAmbientPalette';
 import { morph } from '../../lib/viewTransitions';
+import SegmentedTabs from '../ui/SegmentedTabs';
+import ProductosOfrecidos from './ProductosOfrecidos';
 
 function OperadorCard({ op, onSelect }) {
   const v = VOCATION[op.vocacion] ?? VOCATION.ecoturismo_guianza;
@@ -45,9 +47,12 @@ function OperadorCard({ op, onSelect }) {
 
 /** Operadores turísticos: hoja "Oferentes" (solo activos), releída periódicamente. */
 export default function OperadoresTuristicos() {
-  const { operators, loading, origin } = useDTIData();
+  const { operators, productos, loading, origin } = useDTIData();
   const ref = useRef(null), inView = useInView(ref, 0.2);
-  const [cat, setCat] = useState('all'), [sel, setSel] = useState(null);
+  const [cat, setCat] = useState('all'), [sel, setSel] = useState(null), [tab, setTab] = useState('operadores');
+  // #productos (buscador, enlaces) abre la pestaña Productos
+  useEffect(() => { const f = (e) => { if (e.detail?.anchor === 'productos') setTab('productos'); }; window.addEventListener('dti:reveal', f); return () => window.removeEventListener('dti:reveal', f); }, []);
+  const tabs = [{ id: 'operadores', label: 'Operadores', count: operators.length }, ...(productos.length ? [{ id: 'productos', label: 'Productos', count: productos.length }] : [])];
   const list = useMemo(() => operators.filter((o) => cat === 'all' || o.cats.includes(cat)).sort((a, b) => a.title.localeCompare(b.title, 'es')), [operators, cat]);
   const selOp = operators.find((o) => o.id === sel) ?? null;
   const cats = CATS.filter((c) => c.id === 'all' || operators.some((o) => o.cats.includes(c.id)));
@@ -62,19 +67,27 @@ export default function OperadoresTuristicos() {
         </div>
         <SheetStatus />
       </header>
-      <nav aria-label="Filtrar operadores" className="no-scrollbar snap-chips -mx-4 mt-8 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        {cats.map((c) => (
-          <button key={c.id} type="button" onClick={() => setCat(c.id)} aria-pressed={cat === c.id} className={`ring-focus tap shrink-0 rounded-full px-4 text-sm font-semibold transition ${cat === c.id ? 'bg-accent' : 'glass-chip t-main hover:brightness-125'}`}><span aria-hidden="true">{c.emoji} </span>{c.label}</button>
-        ))}
-      </nav>
-      {loading && !operators.length ? (
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">{[0, 1, 2].map((i) => <li key={i} className="h-96 animate-pulse rounded-3xl bg-[rgb(var(--amb-text-rgb)/0.06)]" />)}</ul>
+      <span id="productos" className="block scroll-mt-24" aria-hidden="true" />
+      {tabs.length > 1 && <SegmentedTabs tabs={tabs} value={tab} onChange={setTab} idBase="operadores" label="Operadores o productos" className="mt-8" />}
+      {tab === 'productos' && tabs.length > 1 ? (
+        <div id="operadores-panel-productos" role="tabpanel" aria-labelledby="operadores-tab-productos" className="mt-6"><ProductosOfrecidos embedded /></div>
       ) : (
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-          {list.map((op) => <OperadorCard key={op.id} op={op} onSelect={(id) => morph(() => setSel(id), { from: `[data-vt="op:${CSS.escape(id)}"]` })} />)}
-        </ul>
+      <div id="operadores-panel-operadores" {...(tabs.length > 1 ? { role: 'tabpanel', 'aria-labelledby': 'operadores-tab-operadores' } : {})}>
+        <nav aria-label="Filtrar operadores" className="no-scrollbar snap-chips -mx-4 mt-8 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          {cats.map((c) => (
+            <button key={c.id} type="button" onClick={() => setCat(c.id)} aria-pressed={cat === c.id} className={`ring-focus tap shrink-0 rounded-full px-4 text-sm font-semibold transition ${cat === c.id ? 'bg-accent' : 'glass-chip t-main hover:brightness-125'}`}><span aria-hidden="true">{c.emoji} </span>{c.label}</button>
+          ))}
+        </nav>
+        {loading && !operators.length ? (
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">{[0, 1, 2].map((i) => <li key={i} className="h-96 animate-pulse rounded-3xl bg-[rgb(var(--amb-text-rgb)/0.06)]" />)}</ul>
+        ) : (
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+            {list.map((op) => <OperadorCard key={op.id} op={op} onSelect={(id) => morph(() => setSel(id), { from: `[data-vt="op:${CSS.escape(id)}"]` })} />)}
+          </ul>
+        )}
+        {!loading && !list.length && <p className="mt-8 t-muted">{origin === 'respaldo' ? 'No fue posible leer la hoja de operadores.' : 'No hay operadores en esta categoría.'}</p>}
+      </div>
       )}
-      {!loading && !list.length && <p className="mt-8 t-muted">{origin === 'respaldo' ? 'No fue posible leer la hoja de operadores.' : 'No hay operadores en esta categoría.'}</p>}
       <TerritorioDrawer op={selOp} onClose={() => morph(() => setSel(null), { to: selOp && `[data-vt="op:${CSS.escape(selOp.id)}"]` })} placement="fixed" />
     </section>
   );

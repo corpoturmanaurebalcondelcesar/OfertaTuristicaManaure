@@ -7,6 +7,9 @@ import { VOCATION, ZONES } from '../../lib/zonas';
 import { safeHref } from '../../lib/safe';
 import { inkFor } from '../../lib/palette';
 import useTheme from '../../hooks/useTheme';
+import { useScrollLock } from '../../lib/lenis';
+
+const narrow = () => typeof window !== 'undefined' && !window.matchMedia?.('(min-width: 768px)').matches;
 
 const OTROS = [[/facebook|fb\.com/i, Facebook, 'Facebook'], [/tiktok/i, Tiktok, 'TikTok'], [/youtu/i, Youtube, 'YouTube']];
 
@@ -17,6 +20,7 @@ const OTROS = [[/facebook|fb\.com/i, Facebook, 'Facebook'], [/tiktok/i, Tiktok, 
 export default function TerritorioDrawer({ op, onClose, onGallery, placement = 'absolute' }) {
   const open = !!op, closeRef = useRef(null), drag = useRef(null), panel = useRef(null), openedAt = useRef(0);
   const { theme } = useTheme();
+  useScrollLock(open && (placement === 'fixed' || narrow())); // bloquea la página solo cuando la ficha la cubre
   useEffect(() => { if (open) openedAt.current = performance.now(); }, [open]);
   useEffect(() => { if (!open) return; const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); const t = setTimeout(() => closeRef.current?.focus({ preventScroll: true }), 80); return () => { window.removeEventListener('keydown', k); clearTimeout(t); }; }, [open, onClose]);
   // Deslizar hacia abajo el handle cierra el sheet
@@ -29,7 +33,7 @@ export default function TerritorioDrawer({ op, onClose, onGallery, placement = '
     <>
       {/* pointerdown (no click): el "click" sintético que sigue al tap que abrió la ficha no debe cerrarla */}
       <div aria-hidden="true" onPointerDown={(e) => { if (e.timeStamp - openedAt.current > 350) onClose(); }} className={`fixed inset-0 z-[68] bg-black/45 transition-opacity duration-300 md:hidden ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`} />
-      <aside ref={panel} role="dialog" aria-modal="false" aria-label={op ? `Ficha de ${op.title}` : 'Ficha del oferente'} data-open={open} inert={open ? undefined : ''}
+      <aside ref={panel} data-lenis-prevent role="dialog" aria-modal="false" aria-label={op ? `Ficha de ${op.title}` : 'Ficha del oferente'} data-open={open} inert={open ? undefined : ''}
         className={`dti-panel fixed inset-x-0 bottom-0 z-[70] flex max-h-[72dvh] flex-col rounded-t-[1.75rem] md:left-auto md:max-h-none md:w-[420px] md:rounded-none md:rounded-l-[1.75rem] ${pos} ${open ? 'translate-y-0 md:translate-x-0' : 'translate-y-full md:translate-y-0 md:translate-x-full'}`}
         style={{ background: 'rgb(var(--amb-bg-2-rgb) / .97)', boxShadow: '0 -20px 60px -20px rgb(var(--shadow-rgb) / .55)', borderTop: '1px solid rgb(var(--amb-text-rgb) / .12)' }}>
         {op && (

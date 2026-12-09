@@ -7,6 +7,7 @@ export const SECTIONS = {
   Aves: { label: 'Aves del Perijá', aliases: ['ave', 'avistamiento', 'ornitologia', 'avesdelperija'] },
   ServiciosDeportivos: { label: 'Servicios deportivos', aliases: ['deportes', 'deportivos', 'deporte', 'aventura', 'serviciosdeportivos'] },
   LugaresRealismoMagico: { label: 'Realismo mágico', aliases: ['realismomagico', 'magia', 'magico', 'lugaresmagicos', 'lugaresconmagia'] },
+  Vallenato: { label: 'Vallenato', aliases: ['vallenato', 'musicavallenata'] }, // pestaña de Atractivos; filas del Sheet con Seccion = Vallenato
 };
 export const SECTION_ORDER = Object.keys(SECTIONS);
 const INDEX = Object.entries(SECTIONS).flatMap(([id, s]) => [[nk(id), id], ...s.aliases.map((a) => [nk(a), id])]);

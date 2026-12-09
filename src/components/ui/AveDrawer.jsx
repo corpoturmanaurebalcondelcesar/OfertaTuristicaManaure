@@ -7,6 +7,9 @@ import { PISO, UICN, fichaDe, referencias } from '../../lib/aves';
 import { inkFor } from '../../lib/palette';
 import { safeHref } from '../../lib/safe';
 import useTheme from '../../hooks/useTheme';
+import { useScrollLock } from '../../lib/lenis';
+
+const narrow = () => typeof window !== 'undefined' && !window.matchMedia?.('(min-width: 768px)').matches;
 
 const ICONO = { verla: MapPin, biologia: Feather, conservacion: ShieldAlert, taxonomia: BookOpen, notas: NotebookPen, otros: Leaf, fuente: Sparkles };
 
@@ -24,6 +27,7 @@ const Titulo = ({ icon: I, children, id }) => (
 export default function AveDrawer({ ave, onClose, onGallery, placement = 'absolute' }) {
   const open = !!ave, closeRef = useRef(null), drag = useRef(null), panel = useRef(null), body = useRef(null), openedAt = useRef(0);
   const { theme } = useTheme();
+  useScrollLock(open && (placement === 'fixed' || narrow())); // bloquea la página solo cuando la ficha la cubre
   const [audioFail, setAudioFail] = useState(false);
   useEffect(() => { if (open) openedAt.current = performance.now(); setAudioFail(false); body.current?.scrollTo?.({ top: 0 }); }, [open, ave?.id]);
   useEffect(() => {
@@ -55,7 +59,7 @@ export default function AveDrawer({ ave, onClose, onGallery, placement = 'absolu
     <>
       <div aria-hidden="true" onPointerDown={(e) => { if (e.timeStamp - openedAt.current > 350) onClose(); }}
         className={`fixed inset-0 z-[68] bg-black/45 transition-opacity duration-300 md:hidden ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`} />
-      <aside ref={panel} role="dialog" aria-modal="false" aria-label={ave ? `Ficha de ${ave.title}` : 'Ficha de especie'} data-open={open} inert={open ? undefined : ''}
+      <aside ref={panel} data-lenis-prevent role="dialog" aria-modal="false" aria-label={ave ? `Ficha de ${ave.title}` : 'Ficha de especie'} data-open={open} inert={open ? undefined : ''}
         className={`dti-panel fixed inset-x-0 bottom-0 z-[70] flex max-h-[80dvh] flex-col rounded-t-[1.75rem] md:left-auto md:max-h-none md:w-[440px] md:rounded-none md:rounded-l-[1.75rem] ${pos} ${open ? 'translate-y-0 md:translate-x-0' : 'translate-y-full md:translate-y-0 md:translate-x-full'}`}
         style={{ background: 'rgb(var(--amb-bg-2-rgb) / .985)', boxShadow: '0 -20px 60px -20px rgb(var(--shadow-rgb) / .55)', borderTop: '1px solid rgb(var(--line-rgb) / var(--line-a))', borderLeft: '1px solid rgb(var(--line-rgb) / var(--line-a))' }}>
         {ave && (

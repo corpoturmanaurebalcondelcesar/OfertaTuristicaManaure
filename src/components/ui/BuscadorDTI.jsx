@@ -142,7 +142,7 @@ export default function BuscadorDTI({ onPick }) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[95] flex items-end justify-center sm:items-start sm:px-6 sm:pt-[8vh]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.22 }}>
+        <motion.div data-lenis-prevent className="fixed inset-0 z-[95] flex items-end justify-center sm:items-start sm:px-6 sm:pt-[8vh]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.22 }}>
           <div aria-hidden="true" onClick={close} className="absolute inset-0" style={{ background: 'rgb(var(--amb-bg-rgb) / .55)', backdropFilter: 'blur(14px) saturate(1.3)', WebkitBackdropFilter: 'blur(14px) saturate(1.3)' }} />
           <motion.div role="dialog" aria-modal="true" aria-label="Asistente turístico de Manaure" onKeyDown={(e) => e.key === 'Escape' && close()}
             className="glass-strong relative flex h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[1.75rem] sm:h-[min(82dvh,720px)] sm:rounded-[1.75rem]"

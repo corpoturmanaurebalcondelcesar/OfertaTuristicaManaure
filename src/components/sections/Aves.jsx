@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Home, Minus, Pause, Play, Plus, Telescope } from 'lucide-react';
+import { useReducedMotion } from 'framer-motion';
+import { Home, Minus, Pause, Play, Plus } from 'lucide-react';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useSection } from '../../lib/sheets';
-import useDTIData from '../../hooks/useDTIData';
 import { createAvesScene } from '../../lib/avesScene';
 import { PISOS_AVES, PISO, UICN } from '../../lib/aves';
 import AveDrawer from '../ui/AveDrawer';
@@ -11,6 +11,9 @@ import SheetStatus from '../ui/SheetStatus';
 import { PRIORITY, useAmbientClaim } from '../../hooks/useAmbientPalette';
 import { scrollToEl } from '../../lib/smoothScroll';
 import { subscribeTheme } from '../../lib/theme';
+import { AudioChip } from '../media/AudioBirdPlayer';
+import { SceneCard, useSceneCard } from '../ui/SceneCard';
+import '../../lib/lenis'; // registra ScrollTrigger (sincronizado con Lenis)
 
 const mq = (q) => typeof window !== 'undefined' && window.matchMedia?.(q).matches;
 function useMedia(q) {
@@ -27,12 +30,12 @@ const UICN_ORDER = ['CR', 'EN', 'VU', 'NT', 'LC', 'DD'];
 export default function Aves({ onOpen }) {
   const reduce = useReducedMotion();
   const aves = useSection('Aves');
-  const { avesOrigin } = useDTIData();
-  const coarse = useMedia('(pointer: coarse)'), isMobile = useMedia('(max-width: 767px)');
-  const canvas = useRef(null), overlay = useRef(null), api = useRef(null), section = useRef(null), rail = useRef(null);
+  const isMobile = useMedia('(max-width: 767px)');
+  const canvas = useRef(null), overlay = useRef(null), api = useRef(null), section = useRef(null), rail = useRef(null), stageRef = useRef(null);
   const [ready, setReady] = useState(false), [failed, setFailed] = useState(false), [started, setStarted] = useState(false);
+  const card = useSceneCard(api);
   const [piso, setPiso] = useState('all'), [uicn, setUicn] = useState('all'), [familia, setFamilia] = useState('all');
-  const [sel, setSel] = useState(null), [tip, setTip] = useState(null), [auto, setAuto] = useState(!reduce);
+  const [sel, setSel] = useState(null), [auto, setAuto] = useState(!reduce);
 
   const pisos = useMemo(() => PISOS_AVES.filter((p) => aves.some((a) => a.piso === p.id)), [aves]);
   const uicns = useMemo(() => UICN_ORDER.filter((c) => aves.some((a) => a.uicn === c)), [aves]);
@@ -43,13 +46,19 @@ export default function Aves({ onOpen }) {
   useAmbientClaim('aves:sel', selAve?.cover, PRIORITY.hover, !!selAve?.cover);
 
   // Motor 3D: se crea una vez y se libera por completo al desmontar (geometrías, materiales, texturas, contexto WebGL).
-  const cb = useRef({}); cb.current = { pick: (id) => { setSel(id); setStarted(true); api.current?.focusBird(id); } };
+  const cb = useRef({});
+  cb.current = {
+    pick: (id) => { card.close(); setSel(id); setStarted(true); api.current?.focusBird(id); },
+    // Táctil: tap → tarjeta (foto, canto, ver ficha). Escritorio: hover → tarjeta; clic → ficha completa.
+    tap: (id) => { setStarted(true); if (mq('(pointer: coarse)')) card.show(id, true); else cb.current.pick(id); },
+    hover: (id) => (id ? card.show(id) : card.hideSoon()),
+  };
   useEffect(() => {
     let s;
     try {
       s = createAvesScene(canvas.current, {
         reduced: !!reduce, isMobile: mq('(max-width: 767px)') || mq('(pointer: coarse)'), coarse: mq('(pointer: coarse)'), font: getComputedStyle(document.body).fontFamily,
-        onHover: (id, x, y) => setTip(id ? { id, x, y } : null), onPick: (id) => cb.current.pick(id), overlay: overlay.current,
+        onHover: (id) => cb.current.hover(id), onPick: (id) => cb.current.tap(id), onEmpty: () => card.close(), onCamera: () => card.place(), overlay: overlay.current,
       });
       api.current = s; s.syncTheme(); setReady(true);
     } catch (e) { console.warn('[Aves] WebGL no disponible', e); setFailed(true); }
@@ -71,14 +80,23 @@ export default function Aves({ onOpen }) {
     api.current?.setFocus(filtering ? new Set(visibles.map((a) => a.id)) : null);
     const key = `${piso}|${uicn}|${familia}`;
     if (key === lastFilter.current) return;
-    lastFilter.current = key; setStarted(true);
-    filtering ? api.current?.frameBirds(visibles.map((a) => a.id)) : api.current?.home();
+    lastFilter.current = key; setStarted(true); card.close();
+    // Solo piso: la cámara recorre la ladera hasta esa franja (valle → páramo). Otros filtros: encuadre de las especies.
+    if (piso !== 'all' && uicn === 'all' && familia === 'all') api.current?.pisoCam(piso);
+    else filtering ? api.current?.frameBirds(visibles.map((a) => a.id)) : api.current?.home();
   }, [piso, uicn, familia, ready, sig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api.current?.setSelected(sel); api.current?.setSheet(!!sel); }, [sel]);
   useEffect(() => { // el chip de la especie activa queda a la vista en el selector rápido
     if (!sel || !rail.current) return;
     rail.current.querySelector(`[data-ave="${CSS.escape(sel)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
   }, [sel, reduce]);
+
+  // Entrada: descenso desde el aire hacia la montaña, una sola vez, al entrar en pantalla (ScrollTrigger + Lenis)
+  useEffect(() => {
+    if (!ready || !stageRef.current) return;
+    const st = ScrollTrigger.create({ trigger: stageRef.current, start: 'top 70%', once: true, onEnter: () => { if (!startedRef.current) { setStarted(true); api.current?.descend(); } } });
+    return () => st.kill();
+  }, [ready]);
 
   // Buscador → seleccionar especie
   useEffect(() => {
@@ -90,10 +108,10 @@ export default function Aves({ onOpen }) {
     window.addEventListener('aves:select', f); return () => window.removeEventListener('aves:select', f);
   }, [reduce]);
 
-  const select = (id) => { setSel(id); setStarted(true); api.current?.focusBird(id); };
+  const startedRef = useRef(started); startedRef.current = started;
+  const select = (id) => { card.close(); setSel(id); setStarted(true); api.current?.focusBird(id); };
   const close = useCallback(() => { setSel(null); filtering ? api.current?.frameBirds(visibles.map((a) => a.id)) : api.current?.home(); }, [filtering, visibles]);
-  const start = () => { setStarted(true); api.current?.intro(); };
-  const tipAve = tip && aves.find((a) => a.id === tip.id);
+  const cardAve = card.card && aves.find((a) => a.id === card.card.id);
   const ctl = 'glass-chip ring-focus tap grid place-items-center rounded-full t-main transition hover:brightness-125';
   const chip = (on) => `ring-focus tap shrink-0 rounded-full px-4 text-sm font-semibold transition ${on ? 'bg-accent' : 'glass-chip t-main hover:brightness-125'}`;
 
@@ -143,7 +161,7 @@ export default function Aves({ onOpen }) {
       </div>
 
       <div className="relative mt-3">
-        <div className="glass-strong scene-stage relative h-[min(80svh,780px)] min-h-[460px] overflow-hidden rounded-[2rem]">
+        <div ref={stageRef} className="glass-strong scene-stage relative h-[min(80svh,780px)] min-h-[460px] overflow-hidden rounded-[2rem]">
           <canvas ref={canvas} tabIndex={0} role="img" aria-label="Montaña 3D de aviturismo de la Serranía del Perijá. Desliza horizontalmente para girar; toca un punto para ver la especie. Teclado: flechas, más, menos y cero."
             className="absolute inset-0 h-full w-full outline-none" />
           {/* Fotos externas que no admiten CORS (no pueden ir como textura WebGL): las sincroniza la escena sobre cada burbuja */}
@@ -171,26 +189,23 @@ export default function Aves({ onOpen }) {
             </div>
           )}
 
-          {tipAve && !coarse && (
-            <div className="glass pointer-events-none absolute z-10 max-w-[260px] -translate-x-1/2 -translate-y-full rounded-xl px-3 py-2 text-sm" style={{ left: tip.x, top: tip.y - 16 }}>
-              <p className="font-semibold t-main">{tipAve.title}</p>
-              <p className="text-xs italic t-accent">{tipAve.scientific}</p>
-              <p className="text-xs t-muted">{PISO[tipAve.piso]?.label}{tipAve.uicn ? ` · ${tipAve.uicn}` : ''}{tipAve.audio ? ' · 🔊 canto' : ''}{tipAve.videos?.length ? ' · ▶ video' : ''}</p>
-            </div>
-          )}
-
-          <AnimatePresence>
-            {!started && ready && (
-              <motion.div exit={{ opacity: 0 }} transition={{ duration: 0.45 }} className="absolute inset-0 z-20 grid place-items-center p-5 text-center" style={{ background: 'rgb(var(--amb-bg-rgb) / .35)' }}>
-                {/* Tarjeta sólida: el texto nunca queda sobre la montaña (legible en día y noche) */}
-                <div className="glass-strong max-w-sm space-y-4 rounded-3xl px-6 py-7">
-                  <p className="font-display text-3xl font-bold leading-tight t-main sm:text-4xl">Del valle al páramo, especie por especie</p>
-                  <p className="text-[15px] t-muted">{aves.length} especies en {pisos.length} pisos altitudinales{avesOrigin === 'hoja' ? ', directo desde la hoja de aves de CORPTUR' : ''}.</p>
-                  <button type="button" onClick={start} className="bg-accent ring-focus tap inline-flex items-center gap-2 rounded-full px-6 font-semibold transition hover:brightness-110"><Telescope size={19} aria-hidden="true" />Explorar aves</button>
+          {/* Tarjeta flotante del ave: foto existente, canto y acceso a la ficha */}
+          <SceneCard ref={card.ref} label={cardAve ? `Especie: ${cardAve.title}` : 'Especie'} onClose={card.close} onPointerEnter={card.keep} onPointerLeave={() => !card.card?.pinned && card.hideSoon()}>
+            {cardAve && (
+              <>
+                <div className="flex items-center gap-3">
+                  <SmartImg media={cardAve.cover} fallback={cardAve} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+                  <div className="min-w-0">
+                    <p className="font-display text-lg font-bold leading-tight t-main">{cardAve.title}</p>
+                    {cardAve.scientific && <p className="truncate text-xs italic t-accent">{cardAve.scientific}</p>}
+                    <p className="text-xs t-muted">{PISO[cardAve.piso]?.label}{cardAve.uicn ? ` · ${cardAve.uicn}` : ''}</p>
+                  </div>
                 </div>
-              </motion.div>
+                {cardAve.audio && <AudioChip audio={cardAve.audio} title={cardAve.title} className="mt-2" />}
+                <button type="button" onClick={() => cb.current.pick(cardAve.id)} className="ring-focus tap mt-1 w-full rounded-full text-sm font-semibold t-accent underline-offset-4 hover:underline">Ver ficha completa</button>
+              </>
             )}
-          </AnimatePresence>
+          </SceneCard>
 
           {/* Selector rápido de especies (HUD inferior) */}
           {!failed && (

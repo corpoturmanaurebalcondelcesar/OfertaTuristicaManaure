@@ -30,11 +30,10 @@ html[data-theme="night"] {
   --line-rgb: 245 242 233; --line-a: 0.12; --shadow-rgb: 0 0 0;
   color-scheme: dark;
 }
-html { scroll-behavior: smooth; background: rgb(var(--amb-bg-rgb)); overflow-x: clip; }
+html { background: rgb(var(--amb-bg-rgb)); overflow-x: clip; }
 body { overflow-x: clip; }
 body { margin: 0; font-family: var(--font-sans); color: rgb(var(--amb-text-rgb)); background: transparent; min-height: 100svh; -webkit-font-smoothing: antialiased; }
 ::selection { background: rgb(var(--amb-accent-rgb)); color: rgb(var(--amb-on-accent-rgb)); }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 .t-main { color: rgb(var(--amb-text-rgb)); }
 .t-muted { color: rgb(var(--amb-muted-rgb)); }
@@ -162,3 +161,24 @@ html.vt-running .dti-panel { transition: none !important; } /* la ficha aparece 
 @media (prefers-reduced-motion: reduce) { .hero-slide { transition: none; } .hero-fade { animation: none; } }
 .alt-fade { opacity: 0; transition: opacity 0.35s ease; }
 .alt-fade[data-on="true"] { opacity: 1; }
+
+/* ───── Intro espacial del mapa (globo) ─────
+   El espacio es oscuro en ambos temas; los textos van en tarjetas .glass-strong (que sí siguen el tema). */
+.globe-intro { background: radial-gradient(120% 90% at 30% 20%, #0d2140 0%, #060e1d 55%, #02050b 100%); transition: opacity 0.8s ease; }
+.globe-intro[data-fading] { opacity: 0; pointer-events: none; }
+.globe-label { width: 0; height: 0; padding: 0; transition: opacity 0.3s ease; will-change: transform; }
+.globe-label-in { position: absolute; left: 0; top: 0; display: block; transform: translate(-50%, calc(-100% - 14px)); color: #f5f2e9; background: rgb(10 26 18 / 0.8); box-shadow: inset 0 0 0 1px rgb(217 160 67 / 0.7); }
+.globe-label[data-visible="false"] { opacity: 0; pointer-events: none; }
+.globe-mist { background: radial-gradient(80% 70% at 50% 60%, rgb(var(--amb-bg-rgb) / 0.96), rgb(var(--amb-bg-rgb)) 70%); }
+.scene-card { will-change: transform; }
+.scene-card[data-visible="false"] { visibility: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .globe-intro { transition: none; } }
+
+/* ───── Relato "Cesar, turismo de naturaleza": textos apilados en la misma celda; solo el capítulo activo se ve ───── */
+.relato-txt { grid-area: 1 / 1; opacity: 0; transform: translate3d(0, 18px, 0); transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.22, 0.8, 0.24, 1); pointer-events: none; }
+.relato-txt[data-active="true"] { opacity: 1; transform: none; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .relato-txt { transition: none; } }
+
+/* Con Lenis, las anclas ya restan la barra fija (anchors.offset = -88): se anula el scroll-margin para no restarla dos veces.
+   Sin Lenis (prefers-reduced-motion) el salto nativo sigue usando scroll-mt-*. */
+html.lenis .scroll-mt-20, html.lenis .scroll-mt-24 { scroll-margin-top: 0; }

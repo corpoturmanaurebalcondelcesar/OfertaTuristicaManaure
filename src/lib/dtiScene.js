@@ -1,6 +1,7 @@
 // Gemelo territorial 3D de Manaure (Serranía del Perijá): terreno FBM, río y espejo de agua, pinos con viento,
 // bruma, aves, parapente y un nodo-tótem por OFERENTE activo de la hoja. Three.js + GSAP, sin React.
-// createDtiScene(canvas, opts) → API imperativa (setOperators, setFocus, focusNode, frameNodes, home, aerial, zoom, setSheet, setExplore, dispose).
+// createDtiScene(canvas, opts) → API imperativa (setOperators, setFocus, focusNode, frameNodes, home, aerial, zoom, setSheet, setExplore, setPaused, dispose).
+// Tótems que se solapan en pantalla se agrupan en un clúster (insignia con el número); tocarlo acerca la cámara.
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -104,7 +105,7 @@ function shape(voc, color) {
 }
 
 /* ───────── Escena ───────── */
-export function createDtiScene(canvas, { reduced = false, isMobile = false, coarse = false, font = 'system-ui, sans-serif', onHover, onPick, onCamera } = {}) {
+export function createDtiScene(canvas, { reduced = false, isMobile = false, coarse = false, font = 'system-ui, sans-serif', onHover, onPick, onEmpty, onCamera } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: true, powerPreference: isMobile ? 'low-power' : 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
   renderer.setClearColor(0x000000, 0);
@@ -116,8 +117,8 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
   const cam = new THREE.PerspectiveCamera(45, 1, 0.1, 160);
   const V = { tx: 0, ty: 0.8, tz: 0.4, r: 44, th: 0.5, ph: 1.15 };
   const uT = { value: 0 };
-  let dirty = true, raf = 0, visible = true, disposed = false, sheet = false, explore = false;
-  const redraw = () => { dirty = true; if (!raf && visible && !document.hidden && !disposed) raf = requestAnimationFrame(loop); };
+  let dirty = true, raf = 0, visible = true, disposed = false, sheet = false, explore = false, paused = false, W = 1, H = 1;
+  const redraw = () => { dirty = true; if (!raf && visible && !paused && !document.hidden && !disposed) raf = requestAnimationFrame(loop); };
 
   // Luz cálida de tarde serrana
   const hemi = new THREE.HemisphereLight(0xfff1d6, 0x143222, 1.05);
@@ -285,7 +286,7 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
   const fly = (o, dur = 1.15) => {
     const t = { ...o }; if (t.ph != null) t.ph = clamp(t.ph, 0.03, 1.38); if (t.r != null) t.r = clamp(t.r, 5, 52);
     gsap.killTweensOf(V);
-    if (reduced) { Object.assign(V, t); applyCam(); return; }
+    if (reduced || !dur) { Object.assign(V, t); applyCam(); return; }
     gsap.to(V, { ...t, duration: dur, ease: 'power3.inOut', onUpdate: applyCam });
   };
   let lastFrame = null;
@@ -307,6 +308,38 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
   let focusIds = null, boost = false, sel = null, hover = null;
   function applyFocus() { nodes.forEach((n) => { const on = !focusIds || focusIds.has(n.id); n.at = on ? 1 : 0.13; n.bt = boost && on ? 1 : 0; }); redraw(); }
 
+  /* ───── Clústeres en pantalla (tótems a menos de CL_PX px se agrupan; el seleccionado nunca) ───── */
+  const CL_PX = coarse ? 52 : 40, badgeTex = new Map(), badges = [];
+  const badgeTexture = (n) => {
+    if (badgeTex.has(n)) return badgeTex.get(n);
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = 'rgba(10,26,18,.92)'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill();
+    g.fillStyle = '#d9a043'; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.fill();
+    g.fillStyle = '#143222'; g.font = `700 56px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 64, 68);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; badgeTex.set(n, t); return t;
+  };
+  const badgeFor = (i) => {
+    while (badges.length <= i) { const b = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, sizeAttenuation: false })); b.renderOrder = 12; b.visible = false; scene.add(b); badges.push(b); }
+    return badges[i];
+  };
+  let clusters = []; const clusterOf = (id) => clusters.find((c) => c.length > 1 && c.includes(id)) ?? null;
+  const scr = new THREE.Vector3();
+  function updateClusters() {
+    const pts = nodes.filter((n) => n.a > 0.5 && n.id !== sel).map((n) => { scr.set(n.x, n.y + 0.9, n.z).project(cam); return { n, x: (scr.x + 1) / 2 * W, y: (1 - scr.y) / 2 * H, on: scr.z < 1 }; }).filter((p) => p.on);
+    const used = new Set(), groups = [];
+    pts.forEach((p) => { if (used.has(p)) return; const g = pts.filter((q) => !used.has(q) && Math.hypot(q.x - p.x, q.y - p.y) < CL_PX); g.forEach((q) => used.add(q)); groups.push(g.map((q) => q.n)); });
+    nodes.forEach((n) => { n.inCl = false; });
+    clusters = groups.filter((g) => g.length > 1).map((g) => g.map((n) => n.id));
+    const s = (2 * (coarse ? 40 : 32) / H) * Math.tan((cam.fov * Math.PI) / 360);
+    groups.filter((g) => g.length > 1).forEach((g, i) => {
+      g.forEach((n) => { n.inCl = true; });
+      const b = badgeFor(i), tex = badgeTexture(g.length); if (b.material.map !== tex) { b.material.map = tex; b.material.needsUpdate = true; }
+      b.position.set(g.reduce((a, n) => a + n.x, 0) / g.length, Math.max(...g.map((n) => n.y)) + 2.5, g.reduce((a, n) => a + n.z, 0) / g.length);
+      b.scale.set(s, s, 1); b.visible = true; b.userData.ids = clusters[i];
+    });
+    for (let i = clusters.length; i < badges.length; i++) badges[i].visible = false;
+  }
+
   /* ───── Bucle ───── */
   let tPrev = 0, t0 = performance.now();
   const tmpV = new THREE.Vector3();
@@ -316,6 +349,7 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
     uT.value = reduced ? 0 : t;
     const showAll = V.r < (isMobile ? 16 : 25);
     let moving = !reduced;
+    updateClusters();
     nodes.forEach((n) => {
       const isSel = sel === n.id, isHov = hover === n.id;
       n.a += (n.at - n.a) * k; n.bst += (n.bt - n.bst) * k;
@@ -325,7 +359,7 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
       n.mats.forEach((m) => { m.opacity = m.userData.o * n.a; if (m.emissiveIntensity != null && m.userData.e != null) m.emissiveIntensity = m.userData.e * (1 + n.bst * 1.6 + (isSel ? 2.2 : 0) + (isHov ? 1 : 0)); });
       n.ring.scale.setScalar(1 + (isSel ? 0.15 + Math.sin(t * 3) * 0.05 * (reduced ? 0 : 1) : 0));
       n.glow.material.opacity = (0.18 + n.bst * 0.4 + (isSel ? 0.5 : 0)) * n.a;
-      const lv = (showAll && n.a > 0.5) || isSel || isHov || (n.bst > 0.5 && V.r < 30) ? 1 : 0; n.lv += (lv - n.lv) * k; n.lbl.material.opacity = n.lv * Math.max(n.a, isSel ? 1 : 0);
+      const lv = (!n.inCl && ((showAll && n.a > 0.5) || (n.bst > 0.5 && V.r < 30))) || isSel || isHov ? 1 : 0; n.lv += (lv - n.lv) * k; n.lbl.material.opacity = n.lv * Math.max(n.a, isSel ? 1 : 0);
       if (!reduced) n.spin.forEach(([o, ax, sp]) => { if (ax === 'pulse') { const s = 1 + ((t * sp) % 1) * 0.9; o.scale.setScalar(s); o.material.opacity = (1 - ((t * sp) % 1)) * n.a; } else o.rotation[ax] = t * sp; });
       if (Math.abs(n.at - n.a) > 0.01 || Math.abs(n.bt - n.bst) > 0.01) moving = true;
     });
@@ -348,7 +382,7 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
     return moving;
   }
   function loop(now) {
-    if (disposed) return;
+    if (disposed || paused) { raf = 0; return; }
     raf = -1; // dentro del frame: redraw() no agenda otro rAF
     const animating = frame(now); dirty = false; raf = 0;
     renderer.render(scene, cam);
@@ -358,7 +392,7 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
   /* ───── Tamaño y visibilidad (pausa fuera de viewport o en segundo plano) ───── */
   let lastAspectPortrait = null;
   const resize = () => {
-    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.aspect < 0.8 ? 55 : 45; cam.updateProjectionMatrix();
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; W = w; H = h; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.aspect < 0.8 ? 55 : 45; cam.updateProjectionMatrix();
     const p = portrait(); if (p !== lastAspectPortrait && lastAspectPortrait !== null) (lastFrame?.id ? focusNode(lastFrame.id) : frameFor(lastFrame?.ids ?? [])); lastAspectPortrait = p;
     applyCam();
   };
@@ -369,6 +403,7 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
 
   /* ───── Punteros: 1 dedo gira (horizontal; libre en modo Explorar), 2 dedos pinch-zoom, tap selecciona ───── */
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const pickBadge = (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam); return ray.intersectObjects(badges.filter((b) => b.visible), false)[0]?.object.userData.ids ?? null; };
   const pick = (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(hits, false).find((i) => (NB.get(i.object.userData.id)?.a ?? 0) > 0.3); return h ? h.object.userData.id : null; };
   const ptrs = new Map(); let drag = null, pinch = null;
   const dist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -388,14 +423,17 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
       return;
     }
     if (e.pointerType !== 'mouse') return;
-    const id = pick(e.clientX, e.clientY);
-    if (id !== hover) { hover = id; canvas.style.cursor = id ? 'pointer' : 'grab'; redraw(); }
-    const r = canvas.getBoundingClientRect(); onHover?.(id, e.clientX - r.left, e.clientY - r.top);
+    const id = pick(e.clientX, e.clientY), grouped = !!(id && clusterOf(id)) || !!(!id && pickBadge(e.clientX, e.clientY));
+    if (id !== hover) { hover = id; redraw(); }
+    canvas.style.cursor = id || grouped ? 'pointer' : 'grab';
+    const r = canvas.getBoundingClientRect(); onHover?.(grouped ? null : id, e.clientX - r.left, e.clientY - r.top);
   };
   const up = (e) => {
     ptrs.delete(e.pointerId);
     if (pinch) { if (ptrs.size < 2) pinch = null; return; }
-    const d = drag; drag = null; if (d && !d.moved) { const id = pick(e.clientX, e.clientY); if (id) onPick?.(id); }
+    const d = drag; drag = null; if (!d || d.moved) return;
+    const id = pick(e.clientX, e.clientY), group = pickBadge(e.clientX, e.clientY) ?? (id && clusterOf(id));
+    if (group) frameFor(group); else if (id) onPick?.(id); else onEmpty?.();
   };
   const cancel = (e) => { ptrs.delete(e.pointerId); drag = null; if (ptrs.size < 2) pinch = null; };
   const leave = () => { if (hover) { hover = null; onHover?.(null, 0, 0); redraw(); } };
@@ -418,8 +456,10 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
     screenOf: (id) => { const n = NB.get(id); if (!n) return null; const v = new THREE.Vector3(n.x, n.y + 0.9, n.z).project(cam); return { x: (v.x + 1) / 2 * canvas.clientWidth, y: (1 - v.y) / 2 * canvas.clientHeight }; },
     ids: () => nodes.map((n) => n.id),
     intro: () => fly(HOME(), reduced ? 0 : 2.4),
-    home: () => { lastFrame = null; fly(withOffset(HOME())); },
-    aerial: () => fly({ tx: 0, ty: 0, tz: 0, r: homeR() * 1.02, th: 0, ph: 0.04 }),
+    home: (dur) => { lastFrame = null; fly(withOffset(HOME()), dur); },
+    aerial: (dur) => fly({ tx: 0, ty: 0, tz: 0, r: homeR() * 1.02, th: 0, ph: 0.04 }, dur),
+    /** Detiene el render mientras otra capa (el globo de la intro) cubre el mapa. */
+    setPaused: (v) => { paused = v; if (v) { cancelAnimationFrame(raf); raf = 0; } else { tPrev = 0; redraw(); } },
     zoom: (f) => fly({ r: V.r * f }, 0.45),
     focusNode, frameNodes: frameFor,
     setFocus: ({ ids = null, boost: b = false } = {}) => { focusIds = ids; boost = b; applyFocus(); },
@@ -438,7 +478,7 @@ export function createDtiScene(canvas, { reduced = false, isMobile = false, coar
       gsap.killTweensOf(V);
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel);
       canvas.removeEventListener('pointerleave', leave); canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('keydown', key);
-      clearNodes(); disposeObj(scene); glowTex.dispose(); mistTex.dispose();
+      clearNodes(); disposeObj(scene); glowTex.dispose(); mistTex.dispose(); badgeTex.forEach((t) => t.dispose());
       renderer.dispose(); renderer.forceContextLoss();
     },
   };

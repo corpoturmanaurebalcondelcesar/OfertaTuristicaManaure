@@ -1,7 +1,7 @@
 // Escena 3D de aviturismo: una montaña de la Serranía del Perijá con sus pisos altitudinales (valle → páramo),
 // bosque instanciado por piso, bruma en el bosque de niebla, anillos de altitud y un "punto de avistamiento" por especie
 // (percha + burbuja con la foto del ave). Three.js + GSAP, sin React.
-// createAvesScene(canvas, opts) → { setBirds, setFocus, setSelected, focusBird, frameBirds, home, zoom, setAutoRotate, setReduced, dispose }
+// createAvesScene(canvas, opts) → { setBirds, setFocus, setSelected, focusBird, frameBirds, home, zoom, descend, pisoCam, screenOf, setAutoRotate, setReduced, dispose }
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { PISO, UICN } from './aves';
@@ -95,7 +95,7 @@ function bubbleTexture(cands, ring, { size = 512, maxAniso = 4, onReady, onCorsF
 }
 
 /* ───────── Escena ───────── */
-export function createAvesScene(canvas, { reduced = false, isMobile = false, coarse = false, font = 'system-ui, sans-serif', onHover, onPick, overlay = null } = {}) {
+export function createAvesScene(canvas, { reduced = false, isMobile = false, coarse = false, font = 'system-ui, sans-serif', onHover, onPick, onEmpty, onCamera, overlay = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: true, powerPreference: isMobile ? 'low-power' : 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
   renderer.setClearColor(0x000000, 0);
@@ -302,6 +302,7 @@ export function createAvesScene(canvas, { reduced = false, isMobile = false, coa
   const placeCam = () => {
     cam.position.set(V.tx + V.r * Math.sin(V.ph) * Math.sin(V.th), V.ty + V.r * Math.cos(V.ph), V.tz + V.r * Math.sin(V.ph) * Math.cos(V.th));
     cam.lookAt(V.tx, V.ty, V.tz); scene.fog.near = V.r * 0.9; scene.fog.far = V.r * 2.4;
+    onCamera?.();
   };
   const applyCam = () => { placeCam(); redraw(); };
   const fly = (o, dur = 1.15) => {
@@ -408,7 +409,7 @@ export function createAvesScene(canvas, { reduced = false, isMobile = false, coa
   const up = (e) => {
     ptrs.delete(e.pointerId);
     if (pinch) { if (ptrs.size < 2) pinch = null; return; }
-    const d = drag; drag = null; if (d && !d.moved) { const id = pick(e.clientX, e.clientY); if (id) onPick?.(id); }
+    const d = drag; drag = null; if (d && !d.moved) { const id = pick(e.clientX, e.clientY); if (id) onPick?.(id); else onEmpty?.(); }
   };
   const cancel = (e) => { ptrs.delete(e.pointerId); drag = null; if (ptrs.size < 2) pinch = null; };
   const leave = () => { if (hover) { hover = null; onHover?.(null, 0, 0); redraw(); } };
@@ -431,6 +432,20 @@ export function createAvesScene(canvas, { reduced = false, isMobile = false, coa
     home: () => { last = null; fly({ ...HOME(), th: V.th }); },
     zoom: (f) => { touchIdle(); fly({ r: V.r * f }, 0.45); },
     focusBird, frameBirds,
+    /** Entrada: la cámara desciende desde el aire (casi cenital, lejos) hasta la vista general de la montaña. */
+    descend: () => {
+      const h = HOME(); touchIdle();
+      if (reduced) return fly(h);
+      gsap.killTweensOf(V); Object.assign(V, { ...h, r: Math.min(h.r * 1.9, 55), ph: 0.15, th: V.th - 0.9 }); applyCam();
+      gsap.to(V, { ...h, th: V.th + 0.9, duration: 2.6, ease: 'power3.inOut', onUpdate: applyCam });
+    },
+    /** Recorre la ladera: encuadra la franja altitudinal del piso (valle → páramo) con una cámara casi horizontal. */
+    pisoCam: (id) => {
+      const [y0, y1] = pisoBounds(id), ym = (y0 + y1) / 2, rr = rAtY(ym); last = null; touchIdle();
+      fly({ tx: 0, ty: ym, tz: 0, r: clamp((rr + 1.5) / tanH(), 8, homeR()), ph: 1.28 });
+    },
+    /** Posición en pantalla (px relativos al canvas) de un ave: anclaje de la tarjeta flotante. */
+    screenOf: (id) => { const b = BY.get(id); if (!b) return null; const v = new THREE.Vector3(b.x, b.y + 1.6, b.z).project(cam); return v.z < 1 ? { x: (v.x + 1) / 2 * canvas.clientWidth, y: (1 - v.y) / 2 * canvas.clientHeight } : null; },
     setFocus: (ids) => { focusIds = ids; applyFocus(); },
     setSelected: (id) => { sel = id; redraw(); },
     setSheet: (v) => { if (sheet === v) return; sheet = v; if (last?.id) focusBird(last.id); },

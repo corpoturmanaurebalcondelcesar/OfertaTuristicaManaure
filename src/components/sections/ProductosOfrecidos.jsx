@@ -15,7 +15,7 @@ const waProducto = (p) => {
 };
 
 /** Productos ofrecidos: hoja "ProductosOfrecidos" unida a su operador, en lista estructurada y filtrable. */
-export default function ProductosOfrecidos() {
+export default function ProductosOfrecidos({ embedded = false }) {
   const { productos, operators, loading } = useDTIData();
   const [cat, setCat] = useState('Todos'), [q, setQ] = useState(''), [sel, setSel] = useState(null), [all, setAll] = useState(false);
   const cats = useMemo(() => ['Todos', ...[...new Set(productos.map((p) => p.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))], [productos]);
@@ -26,8 +26,12 @@ export default function ProductosOfrecidos() {
   const shown = all ? list : list.slice(0, 12);
   const selOp = operators.find((o) => o.id === sel) ?? null;
   if (!productos.length && !loading) return null;
+  // Incrustado: <div> sin encabezado propio (lo da la pestaña); el ancla #productos queda en Operadores, siempre presente
+  const Root = embedded ? 'div' : 'section';
+  const rootProps = embedded ? {} : { id: 'productos', 'aria-labelledby': 'productos-t', className: 'mx-auto max-w-7xl scroll-mt-24 px-4 py-14 sm:px-6 md:py-20 lg:px-8' };
   return (
-    <section id="productos" aria-labelledby="productos-t" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-14 sm:px-6 md:py-20 lg:px-8">
+    <Root {...rootProps}>
+      {embedded ? <p className="text-lg leading-relaxed t-muted">{productos.length} planes y servicios de los operadores locales, con tarifa, duración y cupos.</p> : (
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-3xl">
           <p className="hud-label t-accent">Oferta caracterizada</p>
@@ -36,6 +40,7 @@ export default function ProductosOfrecidos() {
         </div>
         <SheetStatus />
       </header>
+      )}
 
       <div className="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
         <label className="glass-chip flex min-h-[44px] items-center gap-2 rounded-full px-4 md:w-72">
@@ -88,6 +93,6 @@ export default function ProductosOfrecidos() {
       )}
       {list.length > 12 && <button type="button" onClick={() => setAll((v) => !v)} className="glass-chip ring-focus tap mt-4 rounded-full px-5 text-sm font-semibold t-main">{all ? 'Ver menos' : `Ver los ${list.length} productos`}</button>}
       <TerritorioDrawer op={selOp} onClose={() => setSel(null)} placement="fixed" />
-    </section>
+    </Root>
   );
 }

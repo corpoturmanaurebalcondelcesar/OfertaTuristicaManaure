@@ -6,6 +6,7 @@ import SmartImg from '../ui/SmartImg';
 import Contacto, { cop, priceLabel } from '../ui/Contacto';
 import AudioBirdPlayer from './AudioBirdPlayer';
 import { PRIORITY, useAmbientClaim } from '../../hooks/useAmbientPalette';
+import { useScrollLock } from '../../lib/lenis';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input,video[controls],audio[controls],[tabindex]:not([tabindex="-1"])';
 
@@ -42,7 +43,8 @@ export default function MediaGalleryModal({ item, onClose }) {
   const files = item?.files ?? [], n = files.length;
   const cur = files[Math.min(i, Math.max(n - 1, 0))];
   useEffect(() => { setI(0); }, [item]);
-  useAmbientClaim('modal', cur, PRIORITY.modal, !!item); // el fondo de toda la app adopta la paleta del medio abierto
+  useAmbientClaim('modal', cur, PRIORITY.modal, !!item);
+  useScrollLock(!!item); // el fondo de toda la app adopta la paleta del medio abierto
 
   const go = useCallback((d) => setI((x) => (n ? (x + d + n) % n : 0)), [n]);
   useEffect(() => {
@@ -69,7 +71,7 @@ export default function MediaGalleryModal({ item, onClose }) {
   return (
     <AnimatePresence custom={isMorphing()}>
       {item && (
-        <motion.div initial={isMorphing() ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit="exit" variants={{ exit: (vt) => ({ opacity: 0, transition: { duration: vt ? 0 : 0.25 } }) }} transition={{ duration: 0.25 }} className="fixed inset-0 z-[90] grid place-items-center p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6" style={{ background: 'rgb(var(--amb-bg-rgb) / 0.78)', backdropFilter: 'blur(6px)' }} onClick={onClose}>
+        <motion.div initial={isMorphing() ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit="exit" variants={{ exit: (vt) => ({ opacity: 0, transition: { duration: vt ? 0 : 0.25 } }) }} transition={{ duration: 0.25 }} data-lenis-prevent className="fixed inset-0 z-[90] grid place-items-center p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6" style={{ background: 'rgb(var(--amb-bg-rgb) / 0.78)', backdropFilter: 'blur(6px)' }} onClick={onClose}>
           <motion.div ref={dlg} role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={(e) => e.stopPropagation()} initial={isMorphing() ? false : { opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit="exit" variants={{ exit: (vt) => (vt ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 16, scale: 0.98 }) }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="glass-strong grid max-h-[94dvh] w-full max-w-6xl overflow-y-auto overscroll-contain lg:overflow-hidden rounded-[2rem] lg:grid-cols-[1.25fr_1fr]">
             <div className="flex min-h-0 flex-col gap-3 p-3 sm:p-4">
               <div className="relative grid min-h-[34dvh] flex-1 place-items-center overflow-hidden rounded-2xl bg-black/40">

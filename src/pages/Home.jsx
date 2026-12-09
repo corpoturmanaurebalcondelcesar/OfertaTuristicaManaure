@@ -2,14 +2,11 @@ import { lazy, Suspense, useCallback, useRef, useState } from 'react';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import HeroManaure from '../components/sections/HeroManaure';
-import AtractivosTuristicos from '../components/sections/AtractivosTuristicos';
-import ServiciosDeportivos from '../components/sections/ServiciosDeportivos';
-import LugaresRealismoMagico from '../components/sections/LugaresRealismoMagico';
+import RelatoCesar from '../components/sections/RelatoCesar';
+import Atractivos from '../components/sections/Atractivos';
 import MediaGalleryModal from '../components/media/MediaGalleryModal';
 import OperadoresTuristicos from '../components/sections/OperadoresTuristicos';
-import ProductosOfrecidos from '../components/sections/ProductosOfrecidos';
 import BuscadorDTI from '../components/ui/BuscadorDTI';
-import { NAV } from '../components/layout/Navbar';
 import AltimetroVivo from '../components/ui/AltimetroVivo';
 import InstalarApp from '../components/ui/InstalarApp';
 import { scrollToEl } from '../lib/smoothScroll';
@@ -34,7 +31,14 @@ function SkeletonSerrano({ id = 'territorio', label = 'Cargando el mapa del terr
   );
 }
 
-const ANCHOR = Object.fromEntries(NAV.filter(([, sec]) => sec).map(([id, sec]) => [sec, id]));
+// Sección del catálogo → [ancla, pestaña]. Las tres secciones de atractivos viven en #atractivos (pestañas internas).
+const ANCHOR = {
+  Aves: ['aves'],
+  AtractivosTuristicos: ['atractivos'], // Todos o Vallenato: lo decide la pestaña que contiene el item
+  Vallenato: ['atractivos', 'vallenato'],
+  ServiciosDeportivos: ['atractivos', 'aventura'],
+  LugaresRealismoMagico: ['atractivos', 'magia'],
+};
 
 export default function Home() {
   const [sel, setSel] = useState(null);
@@ -48,29 +52,33 @@ export default function Home() {
     setSel(null); // cierra la galería abierta, si la hay
     if (item.kind === 'oferente') { window.dispatchEvent(new CustomEvent('dti:select', { detail: item.id })); return; }
     if (item.section === 'Aves') { window.dispatchEvent(new CustomEvent('aves:select', { detail: item.id })); return; }
-    const card = document.querySelector(`[data-item-id="${CSS.escape(item.id)}"]`);
-    const target = card ?? document.getElementById(ANCHOR[item.section] ?? 'territorio');
-    scrollToEl(target, { offset: card ? -Math.max(88, (window.innerHeight - card.offsetHeight) / 2) : -88, immediate: reduce });
-    if (card) { card.classList.remove('search-flash'); void card.offsetWidth; card.classList.add('search-flash'); setTimeout(() => card.classList.remove('search-flash'), 2400); }
-    setTimeout(() => open(item), reduce ? 0 : card ? 750 : 500);
+    // Primero se abre la pestaña que contiene el item (Atractivos/Operadores); en el siguiente frame su tarjeta ya existe.
+    const [anchor = 'territorio', tab] = ANCHOR[item.section] ?? [];
+    window.dispatchEvent(new CustomEvent('dti:reveal', { detail: { anchor, tab, itemId: item.id } }));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const card = document.querySelector(`[data-item-id="${CSS.escape(item.id)}"]`);
+      const target = card ?? document.getElementById(anchor);
+      scrollToEl(target, { offset: card ? -Math.max(88, (window.innerHeight - card.offsetHeight) / 2) : -88, immediate: reduce });
+      if (card) { card.classList.remove('search-flash'); void card.offsetWidth; card.classList.add('search-flash'); setTimeout(() => card.classList.remove('search-flash'), 2400); }
+      setTimeout(() => open(item), reduce ? 0 : card ? 750 : 500);
+    }));
   }, [open]);
   return (
     <>
-      <a href="#territorio" className="bg-accent fixed left-3 top-3 z-[60] -translate-y-20 rounded-full px-4 py-2 text-sm font-semibold focus:translate-y-0">Saltar al contenido</a>
+      <a href="#territorio" onClick={(e) => { e.preventDefault(); const t = document.getElementById('territorio'); scrollToEl(t, { immediate: true }); t?.focus({ preventScroll: true }); }}
+        className="bg-accent fixed left-3 top-3 z-[60] -translate-y-20 rounded-full px-4 py-2 text-sm font-semibold focus:translate-y-0">Saltar al contenido</a>
       <Navbar />
       <main>
         <HeroManaure />
+        <RelatoCesar />
         <Suspense fallback={<SkeletonSerrano />}>
           <TerritorioDTI onOpen={open} />
         </Suspense>
         <OperadoresTuristicos />
-        <ProductosOfrecidos />
-        <AtractivosTuristicos onOpen={open} />
         <Suspense fallback={<SkeletonSerrano id="aves" label="Cargando la montaña de aves" />}>
           <Aves onOpen={open} />
         </Suspense>
-        <ServiciosDeportivos onOpen={open} />
-        <LugaresRealismoMagico onOpen={open} />
+        <Atractivos onOpen={open} />
       </main>
       <Footer />
       <MediaGalleryModal item={sel} onClose={close} />
